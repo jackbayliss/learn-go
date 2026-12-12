@@ -1,0 +1,25 @@
+# Learn Go
+
+An interactive course that goes from no Go at all to building a simple app, and then to understanding [laravel/go-framework](https://github.com/laravel/go-framework). It's written for someone who knows PHP.
+
+Everything runs in the browser, including the real Go compiler.
+
+## Open it
+
+Double-click `start.cmd`, or run:
+
+```
+go run .
+```
+
+The first run takes a minute or two, because it compiles the Go compiler for the browser. After that it starts straight away at http://127.0.0.1:8127.
+
+## What's where
+
+| Path | What it holds |
+| --- | --- |
+| `course/` | The lessons. `outline.json` sets their order. |
+| `web/` | The page. `worker.js` compiles and runs your code. |
+| `build.go` | Builds the site into `dist/`. |
+
+Your code and progress are saved in your browser. Use **Backup** on the page to copy them somewhere else.
