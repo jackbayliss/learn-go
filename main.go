@@ -1,4 +1,4 @@
-// Command learn-go builds the course and serves it on this computer:
+// Command learn-go builds the site and serves it on this computer:
 //
 //	go run .          build the site, serve it, and open it in the browser
 //	go run . build    build the site into dist, ready for GitHub Pages
@@ -32,7 +32,7 @@ func run(args []string) error {
 		return serve("dist")
 	}
 	if args[0] != "build" {
-		return fmt.Errorf("unknown command %q: use build, or nothing to serve the course", args[0])
+		return fmt.Errorf("unknown command %q: use build, or nothing to serve the site", args[0])
 	}
 
 	return nil
@@ -43,7 +43,7 @@ func serve(dir string) error {
 
 	listener, err := net.Listen("tcp", address)
 	if err != nil {
-		return errors.Join(fmt.Errorf("the course may already be open at %s", url), err)
+		return errors.Join(fmt.Errorf("the site may already be open at %s", url), err)
 	}
 
 	fmt.Printf("\nLearn Go is ready at %s\nPress Ctrl+C to stop.\n", url)

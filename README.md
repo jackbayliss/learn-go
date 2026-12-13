@@ -1,12 +1,14 @@
 # Learn Go
 
-An interactive course that goes from no Go at all to building a simple app, and then to understanding [laravel/go-framework](https://github.com/laravel/go-framework). It's written for someone who knows PHP.
+An interactive resource that goes from no Go at all to building a simple app, and then to understanding [laravel/go-framework](https://github.com/laravel/go-framework). It's written for someone who knows PHP.
 
 Everything runs in the browser, including the real Go compiler.
 
 ## Open it
 
-Double-click `start.cmd`, or run:
+Use it at https://jackbayliss.com/learn-go/.
+
+To run it on your own computer, install Go and run this, or double-click `start.cmd` on Windows:
 
 ```
 go run .

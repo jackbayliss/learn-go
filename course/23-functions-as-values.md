@@ -208,8 +208,8 @@ func (h Handler) Twice(name string) string {
 func main() {
 	hello := Handler(func(name string) string { return "Hi " + name })
 
-	fmt.Println(hello("Jack"))
-	fmt.Println(hello.Twice("Jack"))
+	fmt.Println(hello("Gizmo"))
+	fmt.Println(hello.Twice("Gizmo"))
 }
 ```
 
@@ -244,8 +244,8 @@ func shout(next Handler) Handler {
 func main() {
 	hello := func(name string) string { return "Hi " + name }
 
-	fmt.Println(shout(hello)("Jack"))
-	fmt.Println(shout(shout(hello))("Jack"))
+	fmt.Println(shout(hello)("Gizmo"))
+	fmt.Println(shout(shout(hello))("Gizmo"))
 }
 ```
 

@@ -100,7 +100,7 @@ import "fmt"
 
 func find(id int) (string, bool) {
 	if id == 7 {
-		return "Jack", true
+		return "Gizmo", true
 	}
 
 	return "", false

@@ -101,7 +101,7 @@ func (c *Cache) Get[T any](key string) (T, bool) {
 }
 
 func main() {
-	cache := &Cache{values: map[string]any{"visits": 12, "name": "Jack"}}
+	cache := &Cache{values: map[string]any{"visits": 12, "name": "Gizmo"}}
 
 	visits, ok := cache.Get[int]("visits")
 	fmt.Println(visits+1, ok)

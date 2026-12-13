@@ -582,5 +582,5 @@
   open([...lessons, scratchpad].find(({ slug }) => slug === saved.current) ?? lessons[0]);
   golang.load(course.assets).catch(() => {});
 })().catch((error) => {
-  document.querySelector("#lesson").textContent = `The course couldn't start: ${error.message}`;
+  document.querySelector("#lesson").textContent = `Learn Go couldn't start: ${error.message}`;
 });

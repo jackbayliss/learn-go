@@ -3,13 +3,13 @@
 You join text with `+`, not a dot. Nothing inside the quotes gets filled in for you.
 
 ```php
-$name = "Jack";
+$name = "Gizmo";
 echo "Hello $name";
 echo "Hello " . $name;
 ```
 
 ```go
-name := "Jack"
+name := "Gizmo"
 fmt.Println("Hello " + name)
 fmt.Printf("Hello %s\n", name)
 ```
@@ -24,7 +24,7 @@ package main
 import "fmt"
 
 func main() {
-	name, age, price := "Jack", 30, 4.5
+	name, age, price := "Gizmo", 30, 4.5
 
 	line := fmt.Sprintf("%s is %d and owes £%.2f", name, age, price)
 	fmt.Println(line)

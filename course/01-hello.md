@@ -8,7 +8,7 @@ package main
 import "fmt"
 
 func main() {
-	fmt.Println("Hello, Jack!")
+	fmt.Println("Hello, Gizmo!")
 }
 ```
 
@@ -22,7 +22,7 @@ package main
 import "fmt"
 
 func main() {
-	fmt.Println("Hello, Jack!")
+	fmt.Println("Hello, Gizmo!")
 }
 ---
 package main => Every file starts by naming its package. `main` is special: it makes a program you can run.
@@ -30,7 +30,7 @@ import "fmt" => Brings in the `fmt` package, which prints and formats text. Peop
 func main() => Where the program starts. Go calls it for you.
 fmt => The package that the next word lives in.
 Println => The function to call. It prints a line.
-"Hello, Jack!" => What to print. Text always has double quotes.
+"Hello, Gizmo!" => What to print. Text always has double quotes.
 ---
 Which part does Go call for you? => func main()
 Which part makes `fmt` available in this file? => import "fmt"
@@ -41,7 +41,7 @@ Here it is next to PHP:
 ```php
 <?php
 
-echo "Hello, Jack!\n";
+echo "Hello, Gizmo!\n";
 ```
 
 ```go
@@ -50,7 +50,7 @@ package main
 import "fmt"
 
 func main() {
-	fmt.Println("Hello, Jack!")
+	fmt.Println("Hello, Gizmo!")
 }
 ```
 

@@ -19,7 +19,7 @@ func find(id int) (string, error) {
 		return "", ErrNotFound
 	}
 
-	return "Jack", nil
+	return "Gizmo", nil
 }
 
 func main() {

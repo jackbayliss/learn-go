@@ -59,7 +59,7 @@ func main() {
 }
 ```
 
-The browser doesn't pass any, so you get the usage line. On your own computer, `go run . Jack` would say hello.
+The browser doesn't pass any, so you get the usage line. On your own computer, `go run . Gizmo` would say hello.
 
 For options like `--port=8000`, there's a package called `flag`.
 
@@ -99,7 +99,7 @@ func greet(out io.Writer, name string) {
 }
 
 func main() {
-	greet(os.Stdout, "Jack")
+	greet(os.Stdout, "Gizmo")
 
 	var page strings.Builder
 	greet(&page, "Ann")

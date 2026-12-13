@@ -315,9 +315,9 @@ import (
 
 func TestPutAndGet(t *testing.T) {
 	cache := NewCache()
-	cache.Put("name", "Jack")
-	if got, ok := cache.Get("name"); got != "Jack" || !ok {
-		t.Errorf("Get gave %q, %t, but it should give %q, true", got, ok, "Jack")
+	cache.Put("name", "Gizmo")
+	if got, ok := cache.Get("name"); got != "Gizmo" || !ok {
+		t.Errorf("Get gave %q, %t, but it should give %q, true", got, ok, "Gizmo")
 	}
 	if got, ok := cache.Get("age"); got != "" || ok {
 		t.Errorf("Get of a missing key gave %q, %t, but it should give %q, false", got, ok, "")

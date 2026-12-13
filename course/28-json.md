@@ -151,13 +151,13 @@ type User struct {
 }
 
 func main() {
-	raw, _ := json.Marshal(User{Name: "Jack", Password: "secret"})
+	raw, _ := json.Marshal(User{Name: "Gizmo", Password: "secret"})
 	fmt.Println(string(raw))
 }
 ```
 
 ```want
-{"name":"Jack"}
+{"name":"Gizmo"}
 ```
 
 ```go answer
@@ -175,7 +175,7 @@ type User struct {
 }
 
 func main() {
-	raw, _ := json.Marshal(User{Name: "Jack", Password: "secret"})
+	raw, _ := json.Marshal(User{Name: "Gizmo", Password: "secret"})
 	fmt.Println(string(raw))
 }
 ```

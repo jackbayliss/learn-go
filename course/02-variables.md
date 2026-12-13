@@ -3,12 +3,12 @@
 You'll type `:=` more than almost anything else in Go. It makes a new variable.
 
 ```php
-$name = "Jack";
+$name = "Gizmo";
 $age = 30;
 ```
 
 ```go
-name := "Jack"
+name := "Gizmo"
 age := 30
 ```
 

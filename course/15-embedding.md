@@ -51,7 +51,7 @@ type Admin struct {
 }
 
 func main() {
-	admin := Admin{User: User{Name: "Jack"}, Level: 3}
+	admin := Admin{User: User{Name: "Gizmo"}, Level: 3}
 
 	fmt.Println(admin.Name)
 	fmt.Println(admin.Greet())
@@ -61,7 +61,7 @@ func main() {
 
 `admin.Name` is a shortcut for `admin.User.Name`. Both work.
 
-When you build one you have to spell it out, though: `Admin{User: User{Name: "Jack"}}`.
+When you build one you have to spell it out, though: `Admin{User: User{Name: "Gizmo"}}`.
 
 ```quiz
 Which of these embeds `Timestamps` in `Post`?
@@ -88,7 +88,7 @@ type Admin struct{ User }
 func welcome(u User) { fmt.Println("Welcome", u.Name) }
 
 func main() {
-	admin := Admin{User{Name: "Jack"}}
+	admin := Admin{User{Name: "Gizmo"}}
 	welcome(admin.User)
 }
 ```
@@ -119,13 +119,13 @@ type Admin struct {
 }
 
 func main() {
-	admin := Admin{User{Name: "Jack"}}
+	admin := Admin{User{Name: "Gizmo"}}
 	fmt.Println(admin.Greet())
 }
 ```
 
 ```want
-Hi, Jack (admin)
+Hi, Gizmo (admin)
 ```
 
 ```go answer
@@ -150,7 +150,7 @@ func (a Admin) Greet() string {
 }
 
 func main() {
-	admin := Admin{User{Name: "Jack"}}
+	admin := Admin{User{Name: "Gizmo"}}
 	fmt.Println(admin.Greet())
 }
 ```

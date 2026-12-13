@@ -10,7 +10,7 @@ class User
 }
 
 $user = new User();
-$user->name = "Jack";
+$user->name = "Gizmo";
 $user->age = 30;
 ```
 
@@ -20,7 +20,7 @@ type User struct {
 	Age  int
 }
 
-user := User{Name: "Jack", Age: 30}
+user := User{Name: "Gizmo", Age: 30}
 ```
 
 There's no `new`. You write the type, then the fields in braces.
@@ -40,7 +40,7 @@ type User struct {
 }
 
 func main() {
-	user := User{Name: "Jack", Age: 30}
+	user := User{Name: "Gizmo", Age: 30}
 	user.Age = 31
 
 	fmt.Println(user.Name, user.Age)

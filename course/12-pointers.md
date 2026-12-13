@@ -18,17 +18,17 @@ func rename(u User) {
 }
 
 func main() {
-	user := User{Name: "Jack"}
+	user := User{Name: "Gizmo"}
 	rename(user)
 	fmt.Println(user.Name)
 }
 ```
 
 ```want
-Jack
+Gizmo
 ```
 
-It still says Jack. In PHP, it would have changed. Step through it to see why:
+It still says Gizmo. In PHP, it would have changed. Step through it to see why:
 
 ```go trace
 package main
@@ -44,7 +44,7 @@ func rename(u User) {
 }
 
 func main() {
-	user := User{Name: "Jack"}
+	user := User{Name: "Gizmo"}
 	rename(user)
 	fmt.Println(user.Name)
 }
@@ -52,22 +52,22 @@ func main() {
 
 ```steps
 user := User{ => `main` makes a user.
-main user = {Name: Jack}
+main user = {Name: Gizmo}
 
 rename(user) => `main` calls `rename` and hands over `user`.
-main user = {Name: Jack}
+main user = {Name: Gizmo}
 
 func rename => Go has **copied** it. There are two users now: `user` and `u`.
-main user = {Name: Jack}
-rename u = {Name: Jack}
+main user = {Name: Gizmo}
+rename u = {Name: Gizmo}
 
 u.Name = "Changed" => This changes `u`, and only `u`.
-main user = {Name: Jack}
+main user = {Name: Gizmo}
 rename u = {Name: Changed}
 
 fmt.Println => `rename` has finished, so `u` is gone. `user` was never touched.
-main user = {Name: Jack}
-prints Jack
+main user = {Name: Gizmo}
+prints Gizmo
 ```
 
 PHP passes objects so that both sides share one. **Go copies.** `rename` got its own copy, changed that, and threw it away.
@@ -90,7 +90,7 @@ func rename(u *User) {
 }
 
 func main() {
-	user := User{Name: "Jack"}
+	user := User{Name: "Gizmo"}
 	rename(&user)
 	fmt.Println(user.Name)
 }
@@ -117,7 +117,7 @@ func rename(u *User) {
 }
 
 func main() {
-	user := User{Name: "Jack"}
+	user := User{Name: "Gizmo"}
 	rename(&user)
 	fmt.Println(user.Name)
 }
@@ -125,13 +125,13 @@ func main() {
 
 ```steps
 user := User{ => The same start: `main` makes a user.
-main user = {Name: Jack}
+main user = {Name: Gizmo}
 
 rename(&user) => The `&` means it hands over where `user` lives, not a copy of it.
-main user = {Name: Jack}
+main user = {Name: Gizmo}
 
 func rename => There's still only **one** user. `u` is an arrow pointing at it.
-main user = {Name: Jack}
+main user = {Name: Gizmo}
 rename u = → main user
 
 u.Name = "Changed" => Go follows the arrow and changes what's there.
@@ -195,9 +195,9 @@ func birthday(u User) {
 }
 
 func main() {
-	jack := User{Name: "Jack", Age: 30}
-	birthday(jack)
-	fmt.Println(jack.Age)
+	gizmo := User{Name: "Gizmo", Age: 30}
+	birthday(gizmo)
+	fmt.Println(gizmo.Age)
 }
 ```
 
@@ -220,9 +220,9 @@ func birthday(u *User) {
 }
 
 func main() {
-	jack := User{Name: "Jack", Age: 30}
-	birthday(&jack)
-	fmt.Println(jack.Age)
+	gizmo := User{Name: "Gizmo", Age: 30}
+	birthday(&gizmo)
+	fmt.Println(gizmo.Age)
 }
 ```
 
@@ -241,7 +241,7 @@ type User struct {
 
 func find(id int) *User {
 	if id == 7 {
-		return &User{Name: "Jack"}
+		return &User{Name: "Gizmo"}
 	}
 
 	return nil
@@ -304,7 +304,7 @@ package exercise
 import "testing"
 
 func TestRenameChangesTheRealUser(t *testing.T) {
-	user := User{Name: "Jack"}
+	user := User{Name: "Gizmo"}
 	Rename(&user, "Sam")
 	if user.Name != "Sam" {
 		t.Errorf("after Rename the name is %q, but it should be %q", user.Name, "Sam")
@@ -320,8 +320,8 @@ func TestSwap(t *testing.T) {
 }
 
 func TestNameOfUser(t *testing.T) {
-	if got := NameOf(&User{Name: "Jack"}); got != "Jack" {
-		t.Errorf("NameOf gave %q, but it should give %q", got, "Jack")
+	if got := NameOf(&User{Name: "Gizmo"}); got != "Gizmo" {
+		t.Errorf("NameOf gave %q, but it should give %q", got, "Gizmo")
 	}
 }
 

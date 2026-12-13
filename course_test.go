@@ -34,7 +34,7 @@ func lessons(t *testing.T) []Lesson {
 		all = append(all, part.Lessons...)
 	}
 	if len(all) == 0 {
-		t.Fatal("the course has no lessons")
+		t.Fatal("there are no lessons")
 	}
 
 	return all

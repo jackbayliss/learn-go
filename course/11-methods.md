@@ -49,8 +49,8 @@ func (u User) IsAdult() bool {
 }
 
 func main() {
-	jack := User{Name: "Jack", Age: 30}
-	fmt.Println(jack.Greet(), jack.IsAdult())
+	gizmo := User{Name: "Gizmo", Age: 30}
+	fmt.Println(gizmo.Greet(), gizmo.IsAdult())
 }
 ```
 

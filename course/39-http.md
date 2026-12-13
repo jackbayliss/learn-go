@@ -58,7 +58,7 @@ func main() {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /hello/{name}", show)
 
-	for _, path := range []string{"/hello/Jack", "/nope"} {
+	for _, path := range []string{"/hello/Gizmo", "/nope"} {
 		w := httptest.NewRecorder()
 		mux.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
 		fmt.Println(w.Code, w.Body)
@@ -234,7 +234,7 @@ Write `NewServer() http.Handler`, with three routes:
 
 1. `GET /up` answers `OK`.
 2. `GET /double/{number}` answers with JSON, such as `{"result":42}` for 21. If it isn't a whole number, answer 400 with `{"error":"not a number"}`.
-3. `POST /greet` reads JSON like `{"name":"Jack"}` and answers 201 with `{"message":"Hello, Jack"}`. For bad JSON or an empty name, answer 422 with `{"error":"name is required"}`.
+3. `POST /greet` reads JSON like `{"name":"Gizmo"}` and answers 201 with `{"message":"Hello, Gizmo"}`. For bad JSON or an empty name, answer 422 with `{"error":"name is required"}`.
 
 The JSON answers need the header `Content-Type: application/json`.
 
@@ -297,7 +297,7 @@ func TestDoubleOfAWord(t *testing.T) {
 }
 
 func TestGreet(t *testing.T) {
-	check(t, "POST", "/greet", `{"name":"Jack"}`, 201, `{"message":"Hello, Jack"}`)
+	check(t, "POST", "/greet", `{"name":"Gizmo"}`, 201, `{"message":"Hello, Gizmo"}`)
 }
 
 func TestGreetNobody(t *testing.T) {

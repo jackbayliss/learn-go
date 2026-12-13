@@ -58,7 +58,7 @@ const ERRORS = [
   [/(?:more than one character in|illegal) rune literal/, "Single quotes are for one character. Use double quotes for text."],
   [/(?:invalid|illegal) character U\+0024/, "Go variables don't start with <code>$</code>."],
   [/unexpected (?:->|=>|>)/, "Go uses a dot: <code>user.Name</code>, not <code>user-&gt;name</code>."],
-  [/could not import (\S+)/, "The course doesn't include a package called <code>$1</code>. Check the spelling."],
+  [/could not import (\S+)/, "Learn Go doesn't include a package called <code>$1</code>. Check the spelling."],
   [/syntax error|expected /, "Go couldn't read this line. Look for a missing bracket, comma or quote, here or on the line above."],
 ];
 
@@ -74,7 +74,7 @@ const CRASHES = [
 
 // The quick lookup: PHP on the left, Go on the right.
 const CHEATS = [
-  ['$name = "Jack";', 'name := "Jack"'],
+  ['$name = "Gizmo";', 'name := "Gizmo"'],
   ['$count = 0; // typed', 'var count int'],
   ['const VAT = 20;', 'const vat = 20'],
   ['echo $name;', 'fmt.Println(name)'],
@@ -102,7 +102,7 @@ const CHEATS = [
   ['trim($text)', 'strings.TrimSpace(text)'],
   ['(int) $text', 'n, err := strconv.Atoi(text)'],
   ['class User { public string $name; }', 'type User struct { Name string }'],
-  ['new User(name: "Jack")', 'User{Name: "Jack"}'],
+  ['new User(name: "Gizmo")', 'User{Name: "Gizmo"}'],
   ['$user->name', 'user.Name'],
   ['public function greet(): string', 'func (u *User) Greet() string'],
   ['$this->name', 'u.Name'],

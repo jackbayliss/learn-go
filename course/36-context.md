@@ -191,7 +191,7 @@ func User(ctx context.Context) (string, bool) {
 }
 
 func main() {
-	ctx := WithUser(context.Background(), "Jack")
+	ctx := WithUser(context.Background(), "Gizmo")
 
 	fmt.Println(User(ctx))
 	fmt.Println(User(context.Background()))

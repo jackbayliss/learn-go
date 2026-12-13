@@ -233,7 +233,7 @@ func TestTruthyValues(t *testing.T) {
 }
 
 func TestAnythingElseIsTrue(t *testing.T) {
-	if !Truthy(struct{ Name string }{"Jack"}) {
+	if !Truthy(struct{ Name string }{"Gizmo"}) {
 		t.Error("Truthy of a struct gave false, but PHP treats objects as true")
 	}
 }
