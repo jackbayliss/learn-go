@@ -207,7 +207,11 @@ if method, uri, ok := strings.Cut(pattern, " "); ok {
 ```
 
 ```quiz
-`pattern` is "POST /webhooks". What's in `methods` and `pattern` afterwards?
+`pattern` is "POST /webhooks". What's in `methods` and `pattern` after this?
+
+    if method, uri, ok := strings.Cut(pattern, " "); ok {
+        methods, pattern = []string{method}, strings.TrimSpace(uri)
+    }
 
 - [x] A slice holding "POST", and "/webhooks"
 - [ ] "POST" and "POST /webhooks"

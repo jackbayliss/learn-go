@@ -228,7 +228,7 @@ func (HandlePrecognitiveRequests) Handle(r *Request, next Next) *Response {
 ```
 
 ```quiz
-Is `HandlePrecognitiveRequests` a `Middleware`?
+`Middleware` needs `Handle(r *Request, next Next) *Response`. `HandlePrecognitiveRequests` has a method just like that. Is it a `Middleware`?
 
 - [x] Yes, because it has a `Handle` method with the same shape
 - [ ] No, nothing says so

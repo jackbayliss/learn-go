@@ -11,20 +11,18 @@
   },
   {
     "title": "3. Writing it the Go way",
-    "win": "You know the whole language.",
+    "win": "You know nearly all of the language.",
     "lessons": ["19-errors", "20-wrapping-errors", "21-defer", "22-own-types", "23-functions-as-values", "24-shared-slices", "25-generics", "26-generic-types", "27-iterators", "28-json", "29-testing", "30-the-rest", "31-project-env"]
   },
   {
     "title": "4. Doing things at once",
     "win": "You can do many things at once, safely.",
-    "lessons": [],
-    "soon": ["Goroutines", "Channels", "Select and timeouts", "Mutexes", "Context", "Project: a job queue"]
+    "lessons": ["32-goroutines", "33-channels", "34-select", "35-mutexes", "36-context", "37-project-queue"]
   },
   {
     "title": "5. Build a simple app",
     "win": "You can write your own app from an empty folder.",
-    "lessons": [],
-    "soon": ["Go on your own computer", "HTTP handlers", "Plan a to-do list app", "Tasks over HTTP", "Saving tasks", "Write it again from empty"]
+    "lessons": ["38-your-computer", "39-http", "40-project-store", "41-project-api", "42-project-saving", "43-project-from-empty"]
   },
   {
     "title": "6. Build a small go-framework",
