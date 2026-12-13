@@ -143,10 +143,19 @@ func TestChallengesPrintWhatTheyAskFor(t *testing.T) {
 	}
 
 	dir := module(t, answers)
+	bin := filepath.Join(dir, "bin")
+	cmd := exec.Command("go", "build", "-o", bin+string(filepath.Separator), "./...")
+	cmd.Dir = dir
+	if output, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("%v\n%s", err, output)
+	}
+
 	for name, want := range wants {
-		cmd := exec.Command("go", "run", "./"+name)
-		cmd.Dir = dir
-		output, err := cmd.CombinedOutput()
+		programs, err := filepath.Glob(filepath.Join(bin, name+"*"))
+		if err != nil || len(programs) == 0 {
+			t.Fatalf("%s wasn't built: %v", name, err)
+		}
+		output, err := exec.Command(programs[0]).CombinedOutput()
 		if got := strings.TrimSpace(string(output)); err != nil || got != want {
 			t.Errorf("%s: the answer printed %q, but the challenge wants %q: %v", name, got, want, err)
 		}

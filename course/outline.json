@@ -9,18 +9,17 @@
   },
   {
     "title": "3. Writing it the Go way",
-    "lessons": [],
-    "soon": ["Errors", "Wrapping errors", "Defer, panic and recover", "Functions as values", "Slices that share memory", "Generics", "Generic methods", "JSON", "Writing tests"]
+    "lessons": ["19-errors", "20-wrapping-errors", "21-defer", "22-own-types", "23-functions-as-values", "24-shared-slices", "25-generics", "26-generic-types", "27-iterators", "28-json", "29-testing", "30-the-rest", "31-project-env"]
   },
   {
     "title": "4. Doing things at once",
     "lessons": [],
-    "soon": ["Goroutines", "Channels and select", "Mutexes", "Context"]
+    "soon": ["Goroutines", "Channels", "Select and timeouts", "Mutexes", "Context", "Project: a job queue"]
   },
   {
     "title": "5. Build a simple app",
     "lessons": [],
-    "soon": ["HTTP handlers", "Plan a to-do list app", "Tasks over HTTP", "Saving tasks", "Test it, then write it from empty"]
+    "soon": ["Go on your own computer", "HTTP handlers", "Plan a to-do list app", "Tasks over HTTP", "Saving tasks", "Write it again from empty"]
   },
   {
     "title": "6. Build a small go-framework",
