@@ -196,10 +196,12 @@
     tab("code");
     const tidied = await golang.format(documents.code.getValue());
     if (lesson !== current) return box.replaceChildren();
-    if (tidied.error) return box.replaceChildren(...problems(tidied.error, jump));
-    replace(tidied.code);
+    // Code the formatter can't read goes on to the compiler, whose errors are
+    // the ones you'll meet everywhere else.
+    const code = tidied.error ? documents.code.getValue() : tidied.code;
+    replace(code);
 
-    const result = await golang.run(tidied.code, lesson.test);
+    const result = await golang.run(code, lesson.test);
     if (lesson !== current) return box.replaceChildren();
     if (result.error) return box.replaceChildren(...problems(result.error, jump));
     if (lesson.scratch) return box.replaceChildren(el("pre", { textContent: result.output || "It ran, but printed nothing." }), ...outcome(result));
@@ -211,7 +213,7 @@
       return row;
     });
     box.replaceChildren(...rows, ...(result.code ? outcome(result) : []));
-    if (result.code === 0 && found.length && found.every((test) => test.passed)) finish(lesson, tidied.code, box);
+    if (result.code === 0 && found.length && found.every((test) => test.passed)) finish(lesson, code, box);
     box.scrollTop = 0;
   });
 
@@ -392,8 +394,10 @@
 
   function header() {
     const done = lessons.filter((lesson) => saved.lessons[lesson.slug]?.done).length;
-    $("#meter i").style.width = `${(done / lessons.length) * 100}%`;
-    $("#meter").setAttribute("aria-label", `${done} of ${lessons.length} lessons done`);
+    const planned = course.parts.reduce((sum, part) => sum + part.lessons.length + (part.soon?.length ?? 0), 0);
+    $("#meter i").style.width = `${(done / planned) * 100}%`;
+    $("#meter").setAttribute("aria-label", `${done} of ${planned} lessons done`);
+    $("#meter").title = `${done} of ${planned} lessons done`;
     $("#words b").textContent = `${saved.words.length}/${Object.keys(KEYWORDS).length}`;
 
     const entry = (lesson) => {
