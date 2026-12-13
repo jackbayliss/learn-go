@@ -73,6 +73,40 @@ People call this **comma ok**. It's Go's `isset`, and it's the same `if` with a 
 > "pens" is in the map, so `ok` is true. Its value just happens to be 0.
 ```
 
+This says cake costs 0, which is wrong: there isn't any. Use comma ok so it says so.
+
+```go try
+package main
+
+import "fmt"
+
+func main() {
+	prices := map[string]int{"tea": 3}
+
+	fmt.Println("Cake costs", prices["cake"])
+}
+```
+
+```want
+No cake today
+```
+
+```go answer
+package main
+
+import "fmt"
+
+func main() {
+	prices := map[string]int{"tea": 3}
+
+	if price, ok := prices["cake"]; ok {
+		fmt.Println("Cake costs", price)
+	} else {
+		fmt.Println("No cake today")
+	}
+}
+```
+
 ## An empty map needs making
 
 An empty slice worked straight away. A map doesn't. Run this:
@@ -116,6 +150,48 @@ func main() {
 ```
 
 Run it a few times and watch the order change. When order matters, sort the keys as the last line does.
+
+## Put it in order
+
+Print each name and score in alphabetical order, every time. You need to loop over the sorted keys instead of the map.
+
+```go try
+package main
+
+import "fmt"
+
+func main() {
+	scores := map[string]int{"Cat": 7, "Ann": 9, "Bob": 4}
+
+	for name, score := range scores {
+		fmt.Println(name, score)
+	}
+}
+```
+
+```want
+Ann 9
+Bob 4
+Cat 7
+```
+
+```go answer
+package main
+
+import (
+	"fmt"
+	"maps"
+	"slices"
+)
+
+func main() {
+	scores := map[string]int{"Cat": 7, "Ann": 9, "Bob": 4}
+
+	for _, name := range slices.Sorted(maps.Keys(scores)) {
+		fmt.Println(name, scores[name])
+	}
+}
+```
 
 ## Your turn
 

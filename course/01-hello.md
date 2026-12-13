@@ -84,6 +84,34 @@ A package has a function called `parseDate`. Can your code call it from a differ
 > The small `p` makes it private to its own package. `ParseDate` would be public.
 ```
 
+## Fix it
+
+This has two PHP habits in it. Run it, read what Go says, and fix them.
+
+```go try
+package main
+
+import "fmt"
+
+func main() {
+	fmt.println('Good morning')
+}
+```
+
+```want
+Good morning
+```
+
+```go answer
+package main
+
+import "fmt"
+
+func main() {
+	fmt.Println("Good morning")
+}
+```
+
 ## Your turn
 
 The editor has a function called `Hello`. Right now it gives back an empty string.

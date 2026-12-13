@@ -39,6 +39,36 @@ Try adding a `:` to the second line and running it. Go says there are `no new va
 > `:=` and `var` both make a new variable. A plain `=` changes one you already have.
 ```
 
+This should add 5 points, but it won't compile. Change one character.
+
+```go try
+package main
+
+import "fmt"
+
+func main() {
+	points := 10
+	points := points + 5
+	fmt.Println(points)
+}
+```
+
+```want
+15
+```
+
+```go answer
+package main
+
+import "fmt"
+
+func main() {
+	points := 10
+	points = points + 5
+	fmt.Println(points)
+}
+```
+
 ## A variable keeps its type
 
 In PHP a variable can hold a number now and text later. In Go it can't.
@@ -119,6 +149,40 @@ func main() {
 One more rule: **an unused variable is an error**. If you make it, use it.
 
 For values that never change there's `const`, such as `const vat = 20`.
+
+## Split the bill
+
+Two people are sharing a bill. Make this compile.
+
+```go try
+package main
+
+import "fmt"
+
+func main() {
+	bill := 45.0
+	people := 2
+
+	fmt.Println(bill / people)
+}
+```
+
+```want
+22.5
+```
+
+```go answer
+package main
+
+import "fmt"
+
+func main() {
+	bill := 45.0
+	people := 2
+
+	fmt.Println(bill / float64(people))
+}
+```
 
 ## Your turn
 

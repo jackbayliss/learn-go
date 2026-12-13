@@ -12,7 +12,7 @@
   /* Saved progress */
 
   const KEY = "learn-go";
-  const blank = () => ({ version: 1, current: "", lessons: {}, words: [] });
+  const blank = () => ({ version: 1, current: "", lessons: {}, words: [], fixed: [] });
   let saved = blank();
   try { saved = { ...blank(), ...JSON.parse(localStorage.getItem(KEY) ?? "{}") }; } catch {}
 
@@ -244,7 +244,7 @@
 
   /* The lesson */
 
-  function example(code) {
+  function example(code, { label = "Change it and run it again", changed, finished } = {}) {
     const holder = el("div"), out = el("pre", { className: "out", hidden: true }), button = el("button", { className: "go", textContent: "Run" });
     const play = async () => {
       if (button.disabled) return;
@@ -256,6 +256,7 @@
         const result = await golang.run(cm.getValue());
         if (result.error) out.replaceChildren(...problems(result.error));
         else out.replaceChildren(result.output || "It ran, but printed nothing.", ...outcome(result));
+        finished?.(result.output ?? "", cm.getValue());
       } catch (error) {
         out.textContent = error.message;
       } finally {
@@ -263,10 +264,54 @@
       }
     };
     const cm = CodeMirror(holder, { ...options(play), value: code, viewportMargin: Infinity });
+    if (changed) cm.on("change", () => changed(cm.getValue()));
     button.onclick = play;
     setTimeout(() => cm.refresh());
 
-    return el("div", { className: "example" }, holder, el("div", { className: "play" }, button, "Change it and run it again"), out);
+    return el("div", { className: "example" }, holder, el("div", { className: "play" }, button, label), out);
+  }
+
+  // A challenge is an example with a target: make it print what's wanted.
+  function challenge(code, want, answer, key, lesson) {
+    const tries = (state(lesson).tries ??= {}), attempt = (tries[key] ??= { code, done: false });
+    const tidy = (text) => text.trim().replace(/[ \t]+$/gm, "");
+    const title = el("b"), verdict = el("p", { className: "verdict" });
+    const label = () => { title.textContent = attempt.done ? "✓ Challenge done" : "Challenge"; };
+    const reveal = el("button", { textContent: "Show me", onclick: () => reveal.replaceWith(block(answer, "go")) });
+
+    const box = example(attempt.code, {
+      label: "Make it print what's wanted",
+      changed: (text) => { attempt.code = text; clearTimeout(pause); pause = setTimeout(save, 300); },
+      finished: (output, text) => {
+        const right = tidy(output) === tidy(want);
+        verdict.textContent = right ? "Got it!" : "Not yet. Compare it with what it should print.";
+        verdict.classList.toggle("right", right);
+        if (!right || attempt.done) return;
+        const fresh = learn({ starter: code }, text);
+        if (fresh.length) verdict.textContent = `Got it! New keywords: ${fresh.join(", ")}.`;
+        attempt.done = true;
+        save();
+        header();
+        label();
+      },
+    });
+    label();
+
+    return el("div", { className: "try" }, title, el("p", { textContent: "It should print:" }), el("pre", { textContent: want }), box, verdict, reveal);
+  }
+
+  // warmups picks two questions from earlier lessons, starting with any you
+  // got wrong and haven't put right since.
+  function warmups(lesson) {
+    const earlier = lessons.slice(0, Math.max(lessons.indexOf(lesson), 0)).filter((other) => saved.lessons[other.slug]);
+    const asked = earlier.flatMap((other) => marked.lexer(other.text).filter(({ lang }) => lang === "quiz").map(({ text }, i) => {
+      const right = text.split("\n").filter((line) => /^- \[[ x]\] /.test(line)).findIndex((line) => line.startsWith("- [x]"));
+      const id = `${other.slug}/${i}`, answer = state(other).quiz[i];
+      return { id, text, wrong: answer !== undefined && answer !== right && !saved.fixed.includes(id), right, seen: answer !== undefined };
+    })).filter(({ seen }) => seen);
+    const shuffled = asked.map((question) => [Math.random() - (question.wrong ? 1 : 0), question]).sort(([a], [b]) => a - b).map(([, question]) => question);
+    const ids = (state(lesson).warmup ??= shuffled.slice(0, 2).map(({ id }) => id));
+    return ids.map((id) => asked.find((question) => question.id === id)).filter(Boolean);
   }
 
   function quiz(text, key, lesson, answered) {
@@ -316,6 +361,7 @@
 
   function render(lesson) {
     const article = $("#lesson"), all = steps(lesson), quizzes = [], progress = state(lesson);
+    let questions = 0, challenges = 0;
 
     const draw = ({ title, tokens }) => {
       const section = el("section"), clues = [];
@@ -325,9 +371,10 @@
         if (type === "table") section.append(el("div", { className: "wrap", innerHTML: marked.parser([tokens[i]]) }));
         else if (type !== "code") section.insertAdjacentHTML("beforeend", marked.parser([tokens[i]]));
         else if (lang === "go run") section.append(example(text));
+        else if (lang === "go try") section.append(challenge(text, tokens[++i].text, tokens[++i].text, challenges++, lesson));
         else if (lang === "hint") clues.push(text);
         else if (lang === "quiz") {
-          quizzes.push(quiz(text, quizzes.length, lesson, check));
+          quizzes.push(quiz(text, questions++, lesson, check));
           section.append(quizzes.at(-1).box);
         } else if (lang === "php" && tokens[i + 1]?.lang === "go") {
           section.append(el("div", { className: "pair" }, el("div", {}, el("b", { textContent: "PHP" }), block(text, "php")), el("div", {}, el("b", { textContent: "Go" }), block(tokens[++i].text, "go"))));
@@ -357,6 +404,14 @@
 
     progress.step = Math.min(progress.step, all.length - 1);
     article.replaceChildren(el("h2", { textContent: lesson.title }));
+    const warm = lesson.scratch ? [] : warmups(lesson);
+    if (warm.length) {
+      const box = el("details", { className: "warmup", open: !progress.done && progress.step === 0 }, el("summary", { textContent: "Warm-up: do you still remember?" }));
+      warm.forEach(({ id, text, right }, i) => {
+        box.append(quiz(text, `warmup${i}`, lesson, () => { if (progress.quiz[`warmup${i}`] === right && !saved.fixed.includes(id)) { saved.fixed.push(id); save(); } }).box);
+      });
+      article.append(box);
+    }
     for (const step of all.slice(0, progress.step + 1)) draw(step);
     place();
   }
@@ -425,6 +480,18 @@
     );
   }
 
+  function cheats() {
+    const find = el("input", { id: "find-cheat", type: "search", placeholder: "Search, such as foreach", ariaLabel: "Search PHP or Go" }), table = el("table");
+    const draw = () => {
+      const rows = CHEATS.filter((row) => row.join(" ").toLowerCase().includes(find.value.trim().toLowerCase()));
+      table.innerHTML = rows.length ? rows.map(([php, go]) => `<tr><td><code>${paint(php, "php")}</code></td><td><code>${paint(go, "go")}</code></td></tr>`).join("") : "<tr><td>Nothing matches that.</td></tr>";
+    };
+    find.oninput = draw;
+    draw();
+    panel(el("h2", { textContent: "PHP to Go" }), find, table);
+    find.focus();
+  }
+
   function backup() {
     const text = el("textarea", { id: "backup-text", value: JSON.stringify(saved), ariaLabel: "Your progress" }), status = el("p");
     const copy = async () => {
@@ -463,6 +530,7 @@
   for (const button of $$("#views button")) button.onclick = () => view(button.dataset.view);
   $("#menu").onclick = () => menu($("#lessons").hidden);
   $("#words").onclick = keywords;
+  $("#cheats").onclick = cheats;
   $("#backup").onclick = backup;
   $("#run").onclick = run;
   $("#tidy").onclick = tidy;

@@ -13,6 +13,7 @@ import (
 
 var (
 	examples = regexp.MustCompile("(?s)\n```go run\n(.*?)\n```")
+	tries    = regexp.MustCompile("(?s)\n```go try\n(.*?)\n```\n\n```want\n(.*?)\n```\n\n```go answer\n(.*?)\n```")
 	quizzes  = regexp.MustCompile("(?s)\n```quiz\n(.*?)\n```")
 )
 
@@ -128,6 +129,30 @@ func TestExamplesCompile(t *testing.T) {
 	}
 }
 
+func TestChallengesPrintWhatTheyAskFor(t *testing.T) {
+	answers, wants := map[string]string{}, map[string]string{}
+	for _, lesson := range lessons(t) {
+		found := tries.FindAllStringSubmatch("\n"+lesson.Text, -1)
+		if len(found) != strings.Count(lesson.Text, "```go try\n") {
+			t.Errorf("%s: every go try block needs a want block and a go answer block after it", lesson.Slug)
+		}
+		for i, match := range found {
+			name := lesson.Slug + "-" + strconv.Itoa(i+1)
+			answers[name+"/main.go"], wants[name] = match[3]+"\n", match[2]
+		}
+	}
+
+	dir := module(t, answers)
+	for name, want := range wants {
+		cmd := exec.Command("go", "run", "./"+name)
+		cmd.Dir = dir
+		output, err := cmd.CombinedOutput()
+		if got := strings.TrimSpace(string(output)); err != nil || got != want {
+			t.Errorf("%s: the answer printed %q, but the challenge wants %q: %v", name, got, want, err)
+		}
+	}
+}
+
 func TestCodeIsFormatted(t *testing.T) {
 	files := map[string]string{}
 	for _, lesson := range lessons(t) {
@@ -136,6 +161,9 @@ func TestCodeIsFormatted(t *testing.T) {
 		files[lesson.Slug+"/solution.go"] = lesson.Solution
 		for i, match := range examples.FindAllStringSubmatch("\n"+lesson.Text, -1) {
 			files[lesson.Slug+"/example"+strconv.Itoa(i+1)+".go"] = match[1] + "\n"
+		}
+		for i, match := range tries.FindAllStringSubmatch("\n"+lesson.Text, -1) {
+			files[lesson.Slug+"/answer"+strconv.Itoa(i+1)+".go"] = match[3] + "\n"
 		}
 	}
 

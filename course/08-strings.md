@@ -53,6 +53,36 @@ You want the text `"Order 12"` in a variable, without printing it. Which one?
 > The S is for string: `Sprintf` gives it back. The last one mixes text and a number, so it won't compile.
 ```
 
+Use one `fmt.Printf` to print this line from the two variables. Remember `\n` at the end.
+
+```go try
+package main
+
+import "fmt"
+
+func main() {
+	item, price := "Tea", 2.5
+
+	fmt.Println(item, price)
+}
+```
+
+```want
+Tea costs £2.50
+```
+
+```go answer
+package main
+
+import "fmt"
+
+func main() {
+	item, price := "Tea", 2.5
+
+	fmt.Printf("%s costs £%.2f\n", item, price)
+}
+```
+
 ## The strings package
 
 PHP has dozens of loose string functions. Go keeps them in one package:
@@ -100,6 +130,40 @@ func main() {
 ```
 
 Three values back: before, after, and whether it was found.
+
+Print only the value, the part after the `=`. You don't need the other two things `Cut` gives you.
+
+```go try
+package main
+
+import "fmt"
+
+func main() {
+	setting := "APP_NAME=Laravel"
+
+	fmt.Println(setting)
+}
+```
+
+```want
+Laravel
+```
+
+```go answer
+package main
+
+import (
+	"fmt"
+	"strings"
+)
+
+func main() {
+	setting := "APP_NAME=Laravel"
+
+	_, value, _ := strings.Cut(setting, "=")
+	fmt.Println(value)
+}
+```
 
 ## Letters that aren't one byte
 

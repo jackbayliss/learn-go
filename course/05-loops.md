@@ -61,6 +61,42 @@ With the same `names`, what does `for name := range names` put in `name`?
 > With only one variable you get the **position**, not the value. Everyone gets caught by this. You want `for _, name := range names`.
 ```
 
+This prints numbers, but it should print names.
+
+```go try
+package main
+
+import "fmt"
+
+func main() {
+	names := []string{"Ann", "Bob", "Cat"}
+
+	for name := range names {
+		fmt.Println(name)
+	}
+}
+```
+
+```want
+Ann
+Bob
+Cat
+```
+
+```go answer
+package main
+
+import "fmt"
+
+func main() {
+	names := []string{"Ann", "Bob", "Cat"}
+
+	for _, name := range names {
+		fmt.Println(name)
+	}
+}
+```
+
 ## The other two shapes
 
 As a `while`, with only a condition:
@@ -118,6 +154,40 @@ Without running it again: which numbers does that print?
 - [x] 0, 1, 3, 4
 - [ ] 0, 1, 3, 4, 5
 > 2 is skipped by `continue`. At 5 the loop stops, before anything is printed.
+```
+
+## Countdown
+
+Write a countdown from 3, then print `Go!`. Any kind of `for` will do.
+
+```go try
+package main
+
+import "fmt"
+
+func main() {
+	fmt.Println("Go!")
+}
+```
+
+```want
+3
+2
+1
+Go!
+```
+
+```go answer
+package main
+
+import "fmt"
+
+func main() {
+	for i := 3; i > 0; i-- {
+		fmt.Println(i)
+	}
+	fmt.Println("Go!")
+}
 ```
 
 ## Your turn

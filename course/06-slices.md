@@ -50,6 +50,36 @@ How do you add "Dan" to the slice `names`?
 > `append` is a function, not a method, and you keep what it returns.
 ```
 
+Somebody forgot to keep what `append` gave back.
+
+```go try
+package main
+
+import "fmt"
+
+func main() {
+	names := []string{"Ann", "Bob"}
+	append(names, "Cat")
+	fmt.Println(len(names), names)
+}
+```
+
+```want
+3 [Ann Bob Cat]
+```
+
+```go answer
+package main
+
+import "fmt"
+
+func main() {
+	names := []string{"Ann", "Bob"}
+	names = append(names, "Cat")
+	fmt.Println(len(names), names)
+}
+```
+
 ## Taking a piece
 
 `names[1:3]` means "from position 1, up to but not including 3".
@@ -78,6 +108,34 @@ What is `letters[1:2]`?
 - [x] just `b`
 - [ ] `b` and `c`
 > It starts at position 1 and stops before position 2, so it holds one item.
+```
+
+Print the last **two** letters. Make it work for a slice of any length, so use `len`.
+
+```go try
+package main
+
+import "fmt"
+
+func main() {
+	letters := []string{"a", "b", "c", "d"}
+	fmt.Println(letters)
+}
+```
+
+```want
+[c d]
+```
+
+```go answer
+package main
+
+import "fmt"
+
+func main() {
+	letters := []string{"a", "b", "c", "d"}
+	fmt.Println(letters[len(letters)-2:])
+}
 ```
 
 ## Going too far

@@ -43,6 +43,40 @@ What does `func save(name string, age int) bool` give back?
 > The inputs are inside the brackets. Whatever comes after them is what comes out.
 ```
 
+The first line of `area` is missing its types. Both sides are whole numbers, and so is the answer.
+
+```go try
+package main
+
+import "fmt"
+
+func area(width, height) {
+	return width * height
+}
+
+func main() {
+	fmt.Println(area(3, 4))
+}
+```
+
+```want
+12
+```
+
+```go answer
+package main
+
+import "fmt"
+
+func area(width, height int) int {
+	return width * height
+}
+
+func main() {
+	fmt.Println(area(3, 4))
+}
+```
+
 ## Giving back two things
 
 This is the big one. A Go function can return **more than one value**.
@@ -65,6 +99,41 @@ func main() {
 In PHP you'd return an array and unpack it. Here it's built in: the two types go in brackets, and you catch both values with a comma.
 
 Notice that `17 / 5` is `3`, not `3.4`. Dividing two ints gives an int.
+
+Finish `swap` so it gives back the two words the other way round. Its first line needs something too.
+
+```go try
+package main
+
+import "fmt"
+
+func swap(a, b string) {
+}
+
+func main() {
+	first, second := swap("world", "hello")
+	fmt.Println(first, second)
+}
+```
+
+```want
+hello world
+```
+
+```go answer
+package main
+
+import "fmt"
+
+func swap(a, b string) (string, string) {
+	return b, a
+}
+
+func main() {
+	first, second := swap("world", "hello")
+	fmt.Println(first, second)
+}
+```
 
 ## Ignoring one of them
 

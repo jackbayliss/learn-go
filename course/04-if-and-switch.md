@@ -51,6 +51,44 @@ func main() {
 > Go wants a bool. Write `if count != 0`.
 ```
 
+This is how you'd write it in PHP. Make it Go.
+
+```go try
+package main
+
+import "fmt"
+
+func main() {
+	basket := 0
+
+	if (basket) {
+		fmt.Println("Checkout")
+	} else {
+		fmt.Println("Your basket is empty")
+	}
+}
+```
+
+```want
+Your basket is empty
+```
+
+```go answer
+package main
+
+import "fmt"
+
+func main() {
+	basket := 0
+
+	if basket > 0 {
+		fmt.Println("Checkout")
+	} else {
+		fmt.Println("Your basket is empty")
+	}
+}
+```
+
 ## The `if` with a semicolon
 
 You'll see this shape on nearly every page of Go, and it looks odd until it clicks:
@@ -91,6 +129,50 @@ In `if n := len(word); n > 10 {`, what decides whether the block runs?
 - [x] `n > 10`
 - [ ] Both have to be true
 > Before the semicolon is setup. After it is the question.
+```
+
+Now you write one. Look up `"tea"` with `price`, and print its price only if it's there. Use the one-line `if` with a semicolon.
+
+```go try
+package main
+
+import "fmt"
+
+func price(item string) (int, bool) {
+	if item == "tea" {
+		return 3, true
+	}
+
+	return 0, false
+}
+
+func main() {
+	// Your if goes here.
+}
+```
+
+```want
+Tea costs 3
+```
+
+```go answer
+package main
+
+import "fmt"
+
+func price(item string) (int, bool) {
+	if item == "tea" {
+		return 3, true
+	}
+
+	return 0, false
+}
+
+func main() {
+	if cost, ok := price("tea"); ok {
+		fmt.Println("Tea costs", cost)
+	}
+}
 ```
 
 ## Leave early
