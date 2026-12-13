@@ -30,6 +30,8 @@ const (
 type _line struct {
 	worth int
 	text  string
+	// brief is shorter text, for when the test has better things to show.
+	brief string
 	times int
 }
 
@@ -48,9 +50,14 @@ func _showing(t *testing.T) {
 		_shown.Lock()
 		defer _shown.Unlock()
 
-		best := _setup
+		best, detailed := _setup, true
 		for _, line := range _shown.lines {
 			best = max(best, line.worth)
+		}
+		for _, line := range _shown.lines {
+			if line.worth == best && line.brief == "" {
+				detailed = false
+			}
 		}
 		count := 0
 		for _, line := range _shown.lines {
@@ -59,6 +66,9 @@ func _showing(t *testing.T) {
 			}
 			if count++; count > _mostLines {
 				continue
+			}
+			if line.brief != "" && !detailed {
+				line.text = line.brief
 			}
 			fmt.Print("\n⇒ ", line.text)
 			if line.times > 1 {
@@ -72,18 +82,22 @@ func _showing(t *testing.T) {
 	})
 }
 
-func _show(worth int, text string) {
+func _show(worth int, text string) { _showBrief(worth, text, "") }
+
+func _showBrief(worth int, text, brief string) {
 	_shown.Lock()
 	defer _shown.Unlock()
 
 	text = strings.ReplaceAll(strings.TrimSpace(text), "\n", "; ")
 	for i, line := range _shown.lines {
 		if line.worth == worth && line.text == text {
-			_shown.lines[i].times++
+			if strings.Contains(text, " → ") {
+				_shown.lines[i].times++
+			}
 			return
 		}
 	}
-	_shown.lines = append(_shown.lines, _line{worth, text, 1})
+	_shown.lines = append(_shown.lines, _line{worth, text, brief, 1})
 }
 
 // _src is a piece of a call as the test wrote it.
@@ -100,16 +114,35 @@ type _var struct {
 type _made struct {
 	worth   int
 	label   string
+	notes   []string
 	watched []_var
 }
 
 func _call(worth int, pieces ..._piece) _made {
 	var label strings.Builder
+	var notes []string
 	for _, piece := range pieces {
 		label.WriteString(piece.text())
+		if variable, ok := piece.(_var); ok && variable.text() == variable.name {
+			notes = append(notes, variable.holds())
+		}
 	}
 
-	return _made{worth: worth, label: label.String()}
+	return _made{worth: worth, label: label.String(), notes: notes}
+}
+
+// on adds the variable that a method is called on.
+func (m _made) on(name string, value any) _made {
+	m.notes = append(m.notes, _var{name, value}.holds())
+
+	return m
+}
+
+// _was shows what a variable holds before a call changes it.
+func _was(worth int, name string, pointer any) {
+	if note := (_var{name, reflect.ValueOf(pointer).Elem().Interface()}).holds(); note != "" {
+		_show(worth, note)
+	}
 }
 
 // watch adds a variable that the call can change. Its value is a pointer.
@@ -129,6 +162,20 @@ func (v _var) text() string {
 	}
 
 	return v.name
+}
+
+// holds says what's in the variable, or "" when that has nothing to show.
+func (v _var) holds() string {
+	value := reflect.ValueOf(v.value)
+	if !value.IsValid() || _hidden(value) {
+		return ""
+	}
+	text, ok := _text(value, 0)
+	if !ok || strings.EqualFold(text, v.name) {
+		return ""
+	}
+
+	return v.name + " is " + _short(strings.TrimPrefix(text, "&"))
 }
 
 func (m _made) one[A any](a A) A {
@@ -156,6 +203,7 @@ func (m _made) changed() { m.gave() }
 // which has nothing to show.
 func (m _made) gave(results ...any) {
 	var texts, after []string
+	brief := ""
 	for _, result := range results {
 		value := reflect.ValueOf(result).Elem()
 		text, ok := _text(value, 0)
@@ -163,7 +211,7 @@ func (m _made) gave(results ...any) {
 			return
 		}
 		if _hidden(value) {
-			m.worth = _setup
+			m.worth, brief = _setup, m.label
 		}
 		texts = append(texts, text)
 	}
@@ -174,7 +222,12 @@ func (m _made) gave(results ...any) {
 		}
 	}
 	if said := strings.Join(append([]string{strings.Join(texts, ", ")}, after...), "; "); said != "" {
-		_show(m.worth, m.label+" → "+_short(strings.TrimPrefix(said, "; ")))
+		for _, note := range m.notes {
+			if note != "" {
+				_show(m.worth, note)
+			}
+		}
+		_showBrief(m.worth, m.label+" → "+_short(strings.TrimPrefix(said, "; ")), brief)
 	}
 }
 

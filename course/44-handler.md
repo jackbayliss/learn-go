@@ -166,11 +166,38 @@ Which part runs the code that somebody wrote for their route? => h(
 
 After that line you have the whole response in your hand, and you write it out once: headers, then status, then body.
 
+You need three things for that. `http.Header` is a map where each name has a **list** of values, so each value has its own `{}`. `maps.Copy(to, from)` copies everything from one map into another. And `w.Write` sends some bytes:
+
+```go run
+package main
+
+import (
+	"fmt"
+	"maps"
+	"net/http"
+	"net/http/httptest"
+)
+
+func main() {
+	header := http.Header{"Content-Type": {"text/plain"}, "X-Test": {"yes"}}
+	body := []byte("Hello")
+
+	w := httptest.NewRecorder()
+	maps.Copy(w.Header(), header)
+	w.WriteHeader(http.StatusOK)
+	w.Write(body)
+
+	fmt.Println(w.Code, w.Body, w.Header())
+}
+```
+
 In go-framework this job belongs to the `Kernel`, in `web/kernel.go`. It does it in one place, for every response.
 
 ## Your turn
 
-The three types are written for you. Fill in the rest:
+The three types are written for you. From here on, the code looks like go-framework's, so it uses the short way to write types: `WithHeader(key, value string)` takes two strings.
+
+Fill in the rest:
 
 | Function | What it gives |
 | --- | --- |

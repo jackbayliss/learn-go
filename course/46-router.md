@@ -197,7 +197,7 @@ The second `/about` didn't crash anything. You got an error that says which rout
 
 The types, `New`, `derive` and `Group` are written, and so is everything from before. Add:
 
-1. **`Get` and `Post`** make a `Route` with a copy of the router's scope, add it to the table, and return it. Its path is the prefix and then `path`.
+1. **`Get` and `Post`** make a `Route` with a copy of the router's scope, add it to the table, and return it. Its path is the prefix and then `path`. Its method is `"GET"` or `"POST"`, which Go also calls `http.MethodGet` and `http.MethodPost`.
 2. **`Prefix` and `Middleware` on `Router`** return a new router. The old one doesn't change.
 3. **`Middleware` on `Route`** adds to that one route, after what it got from its group.
 4. **`register`**, as above.

@@ -181,6 +181,30 @@ func main() {
 }
 ```
 
+## When there's no form to blame
+
+Sometimes nothing is wrong with a form, but the answer is still no. `web.Abort` answers with a status, as `abort()` does in Laravel. It's the one you built:
+
+```go
+if !ok {
+	return web.Abort(404)
+}
+```
+
+It works in a middleware too. This one is closed until nine in the morning:
+
+```go
+func openingHours(r *web.Request, next web.Next) *web.Response {
+	if time.Now().Hour() < 9 {
+		return web.Abort(403)
+	}
+
+	return next(r)
+}
+```
+
+To use it on a group, turn the function into a middleware with `web.MiddlewareFunc(openingHours)`. You built that one as well.
+
 ## Your turn
 
 Build a library's API. The `Library` is written for you, and it's safe to share. Write `NewApp(library *Library) (http.Handler, error)` with these routes:

@@ -44,12 +44,18 @@ func build(dist string) error {
 	if err != nil {
 		return err
 	}
+	var lessons []*Lesson
 	for _, part := range parts {
-		for i, lesson := range part.Lessons {
-			if part.Lessons[i].Show, err = shower.show(lesson); err != nil {
+		for i := range part.Lessons {
+			lesson := &part.Lessons[i]
+			if lesson.Show, err = shower.show(*lesson); err != nil {
 				return fmt.Errorf("%s.md: %w", lesson.Slug, err)
 			}
+			lessons = append(lessons, lesson)
 		}
+	}
+	if err := shower.expect(lessons, filepath.Join(".cache", "checks.json")); err != nil {
+		return err
 	}
 
 	version, err := goCommand(".", nil, "env", "GOVERSION")

@@ -249,6 +249,29 @@ func main() {
 }
 ```
 
+## Looping backwards
+
+You'll want this in a moment. `slices.Backward` goes through a slice from the end to the start:
+
+```go run
+package main
+
+import (
+	"fmt"
+	"slices"
+)
+
+func main() {
+	layers := []string{"first", "second", "third"}
+
+	for _, layer := range slices.Backward(layers) {
+		fmt.Println(layer)
+	}
+}
+```
+
+Why would you? Each wrap goes around the **outside** of what's there already. So whatever you wrap last ends up outermost, like the last layer of paper on a parcel.
+
 ## Your turn
 
 Build a middleware pipeline.

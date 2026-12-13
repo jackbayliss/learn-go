@@ -176,6 +176,35 @@ A query has two bad operators in it. Which error should you get?
 > The first mistake is usually the cause. So only keep an error if there isn't one already.
 ```
 
+## Building text in pieces
+
+`ToSQL` makes one long string out of lots of small ones. A `strings.Builder` is made for that. `WriteString` adds some text to the end, and `fmt.Fprintf` adds text with gaps in it:
+
+```go run
+package main
+
+import (
+	"fmt"
+	"strings"
+)
+
+func main() {
+	var text strings.Builder
+	text.WriteString("I have")
+
+	for i, pet := range []string{"cat", "dog", "fish"} {
+		if i > 0 {
+			text.WriteString(" and")
+		}
+		fmt.Fprintf(&text, " a %s", pet)
+	}
+
+	fmt.Println(text.String())
+}
+```
+
+Look at the `if i > 0`. The first one is different, because nothing comes before it. Your conditions need the same trick.
+
 ## Your turn
 
 `Table` and `quote` are written. `quote("posts.id")` gives `"posts"."id"`. Add the rest, and **never change the query you were called on**:

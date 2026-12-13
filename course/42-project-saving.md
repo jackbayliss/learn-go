@@ -129,6 +129,25 @@ s.tasks = tasks
 
 It's a database transaction in four lines.
 
+## Finding the highest id
+
+When you load the tasks, you need to know the highest id in there, so the next one can be higher. `max` gives back the bigger of two numbers, so keep the best so far as you loop:
+
+```go run
+package main
+
+import "fmt"
+
+func main() {
+	last := 0
+	for _, id := range []int{3, 8, 5} {
+		last = max(last, id)
+	}
+
+	fmt.Println(last)
+}
+```
+
 ## Your turn
 
 Give the store a file:

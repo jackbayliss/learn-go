@@ -34,8 +34,6 @@ Which input is a number? => times int
 
 You'll get a lot of these. Reading Go is mostly knowing which piece is which.
 
-When neighbours share a type you can write it once: `a, b int` means both are ints.
-
 A function that gives nothing back has nothing after the brackets. There's no `void`.
 
 ```quiz
@@ -72,7 +70,7 @@ package main
 
 import "fmt"
 
-func area(width, height int) int {
+func area(width int, height int) int {
 	return width * height
 }
 
@@ -80,6 +78,34 @@ func main() {
 	fmt.Println(area(3, 4))
 }
 ```
+
+## Two inputs, one type
+
+This trips nearly everyone up. When inputs next to each other have the same type, Go lets you write the type once, after the last one:
+
+```go
+func area(width int, height int) int
+
+func area(width, height int) int
+```
+
+Those two lines mean **exactly** the same thing. In the second one `width` looks as if it has no type, but it does. Look to the right, and it has the next type you come to.
+
+```tap
+func register(first, last string, age int) bool
+---
+first => An input. There's no type straight after it, so look right. It's a string.
+last => An input, and a string. The type is straight after it.
+string => The type of both `first` and `last`.
+age => An input. It starts again here, with a type of its own.
+int => The type of `age`, and only `age`.
+bool => What comes out.
+---
+What type is `first`? => string
+What type is `age`? => int
+```
+
+These lessons write every type out for now, so you can see what everything is. You'll meet the short way in other people's code, and go-framework uses it a lot.
 
 ## Giving back two things
 
@@ -90,7 +116,7 @@ package main
 
 import "fmt"
 
-func divide(a, b int) (int, int) {
+func divide(a int, b int) (int, int) {
 	return a / b, a % b
 }
 
@@ -133,7 +159,7 @@ package main
 
 import "fmt"
 
-func swap(a, b string) (string, string) {
+func swap(a string, b string) (string, string) {
 	return b, a
 }
 
@@ -152,7 +178,7 @@ package main
 
 import "fmt"
 
-func divide(a, b int) (int, int) {
+func divide(a int, b int) (int, int) {
 	return a / b, a % b
 }
 
@@ -197,7 +223,7 @@ The first one starts `func Double(n int) int {`.
 ```
 
 ```hint
-`MinMax` gives back two ints, so its line ends with `(int, int) {`. Return two values with a comma between them.
+The second one starts `func MinMax(a int, b int) (int, int) {`, because it takes two ints and gives back two. Return two values with a comma between them.
 ```
 
 ```go starter
@@ -241,7 +267,7 @@ func Double(n int) int {
 }
 
 // MinMax returns the smaller of a and b, then the bigger.
-func MinMax(a, b int) (int, int) {
+func MinMax(a int, b int) (int, int) {
 	return min(a, b), max(a, b)
 }
 ```

@@ -27,6 +27,8 @@ type Lesson struct {
 	Solution string `json:"solution"`
 	// Show is Test, changed to show what the learner's functions gave back.
 	Show string `json:"show"`
+	// Checks says what the tests pass in, and what they want back.
+	Checks []Check `json:"checks"`
 }
 
 // loadCourse reads the parts in dir/outline.json and their lessons.

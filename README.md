@@ -24,6 +24,7 @@ The first run takes a minute or two, because it compiles the Go compiler for the
 | `web/` | The page. `worker.js` compiles and runs your code. |
 | `framework/` | The version of go-framework that lessons can import. It runs in the browser too. |
 | `show/` | Joins a lesson's tests, so that passing ones show what your code gave back. `show.go` adds it. |
+| `expected.go` | Runs each lesson's answer, to make its "What the tests pass in" table. |
 | `build.go` | Builds the site into `dist/`. |
 
 Your code and progress are saved in your browser. Use **Backup** on the page to copy them somewhere else.

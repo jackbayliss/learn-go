@@ -200,6 +200,29 @@ Your `SecurityHeaders` middleware does `res := next(r)` and then sets a header. 
 > Each layer runs through `Respond`, so the panic is caught one step down. Error pages get their security headers too.
 ```
 
+## The first one that isn't empty
+
+An error might have its own message. If it doesn't, you want the usual words for its status. In PHP that's `$message ?: 'Not Found'`.
+
+`cmp.Or` gives back the first of its values that isn't empty, and `http.StatusText` knows the usual words:
+
+```go run
+package main
+
+import (
+	"cmp"
+	"fmt"
+	"net/http"
+)
+
+func main() {
+	fmt.Println(http.StatusText(404))
+
+	fmt.Println(cmp.Or("No such post", http.StatusText(404)))
+	fmt.Println(cmp.Or("", http.StatusText(404)))
+}
+```
+
 ## Your turn
 
 `Through` and `ServeHTTP` use `Respond` already. Write what's missing:

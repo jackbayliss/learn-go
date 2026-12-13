@@ -113,6 +113,9 @@ func (w *wrapper) visit(node ast.Node) bool {
 	if statement, ok := node.(*ast.ExprStmt); ok {
 		if call, ok := statement.X.(*ast.CallExpr); ok && w.isVoid(call) && w.learners(call) {
 			if watched := w.watched(call); watched != "" {
+				for _, name := range w.changeable(call) {
+					w.add(statement.Pos(), "_was("+w.worth+", "+strconv.Quote(name.Name)+", "+w.pointer(name)+"); ")
+				}
 				w.add(call.End(), "; "+w.call(call)+watched+".changed()")
 			}
 		}
@@ -175,12 +178,21 @@ func (w *wrapper) isVoid(call *ast.CallExpr) bool {
 }
 
 func (w *wrapper) call(call *ast.CallExpr) string {
-	return "_call(" + w.worth + ", " + strings.Join(w.label(call), ", ") + ")"
+	text := "_call(" + w.worth + ", " + strings.Join(w.label(call), ", ") + ")"
+	method, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
+	if !ok || w.isVoid(call) {
+		return text
+	}
+	if name, ok := method.X.(*ast.Ident); ok && w.info.Types[name].IsValue() {
+		text += ".on(" + strconv.Quote(name.Name) + ", " + name.Name + ")"
+	}
+
+	return text
 }
 
-// watched returns calls to watch for the variables that call can change: those
-// it gets a pointer to, and one whose method it is.
-func (w *wrapper) watched(call *ast.CallExpr) string {
+// changeable returns the variables that call can change: those it gets a
+// pointer to, and one whose method it is.
+func (w *wrapper) changeable(call *ast.CallExpr) []*ast.Ident {
 	var variables []*ast.Ident
 	if method, ok := call.Fun.(*ast.SelectorExpr); ok && w.isVoid(call) {
 		if name, ok := method.X.(*ast.Ident); ok && w.info.Types[name].IsValue() {
@@ -198,16 +210,26 @@ func (w *wrapper) watched(call *ast.CallExpr) string {
 		}
 	}
 
+	return variables
+}
+
+// watched returns calls to watch for the variables that call can change.
+func (w *wrapper) watched(call *ast.CallExpr) string {
 	var text strings.Builder
-	for _, name := range variables {
-		text.WriteString(".watch(" + strconv.Quote(name.Name) + ", ")
-		if _, ok := w.info.TypeOf(name).(*types.Pointer); !ok {
-			text.WriteString("&")
-		}
-		text.WriteString(name.Name + ")")
+	for _, name := range w.changeable(call) {
+		text.WriteString(".watch(" + strconv.Quote(name.Name) + ", " + w.pointer(name) + ")")
 	}
 
 	return text.String()
+}
+
+// pointer returns code for a pointer to what the variable holds.
+func (w *wrapper) pointer(name *ast.Ident) string {
+	if _, ok := w.info.TypeOf(name).(*types.Pointer); ok {
+		return name.Name
+	}
+
+	return "&" + name.Name
 }
 
 // isPointerToLearners reports whether name is a pointer to a type from the
@@ -304,7 +326,7 @@ func (w *wrapper) worthReading(arg ast.Expr) bool {
 	}
 
 	switch value.Type.Underlying().(type) {
-	case *types.Basic, *types.Slice, *types.Interface:
+	case *types.Basic, *types.Slice, *types.Map, *types.Interface, *types.Struct:
 		return true
 	}
 
@@ -312,13 +334,16 @@ func (w *wrapper) worthReading(arg ast.Expr) bool {
 }
 
 // piece returns the source between two places in call, on one line and without
-// the insides of functions.
+// the insides of long functions.
 func (w *wrapper) piece(call *ast.CallExpr, from, to token.Pos) string {
 	var text strings.Builder
 	last := from
 	ast.Inspect(call, func(node ast.Node) bool {
 		function, ok := node.(*ast.FuncLit)
 		if !ok || function.Pos() < last || function.End() > to {
+			return true
+		}
+		if source := w.text(function); len(source) <= 60 && !strings.Contains(source, "\n") {
 			return true
 		}
 		text.WriteString(w.source[w.file.Offset(last):w.file.Offset(function.Body.Pos())] + "{ … }")

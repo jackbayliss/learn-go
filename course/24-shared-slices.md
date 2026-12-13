@@ -166,6 +166,31 @@ func main() {
 }
 ```
 
+## Helpers that change the original
+
+Some of the `slices` package gives you a new slice, and some of it changes the one you have. `slices.Reverse` and `slices.Sort` change it, and give nothing back:
+
+```go run
+package main
+
+import (
+	"fmt"
+	"slices"
+)
+
+func main() {
+	original := []string{"a", "b", "c"}
+
+	copied := slices.Clone(original)
+	slices.Reverse(copied)
+
+	fmt.Println(original)
+	fmt.Println(copied)
+}
+```
+
+Take out the `Clone`, with `copied := original`, and run it again. Both come out backwards.
+
 ## Spot it in go-framework
 
 This is `Router.Middleware`, from `routing/router.go`:

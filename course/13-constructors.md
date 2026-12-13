@@ -185,7 +185,7 @@ Build that response. Three things to write:
 
 1. `NewResponse(body string)` returns a `*Response` with that body, a status of 200, and an empty header map.
 2. `WithStatus(status int)` sets the status and returns the response.
-3. `WithHeader(key, value string)` sets a header and returns the response.
+3. `WithHeader(key string, value string)` sets a header and returns the response.
 
 ```hint
 `NewResponse` ends with `return &Response{Status: 200, ...}`. Don't forget `Header: map[string]string{}`.
@@ -266,7 +266,7 @@ func (res *Response) WithStatus(status int) *Response {
 }
 
 // WithHeader sets a header and returns the response.
-func (res *Response) WithHeader(key, value string) *Response {
+func (res *Response) WithHeader(key string, value string) *Response {
 	res.Header[key] = value
 
 	return res

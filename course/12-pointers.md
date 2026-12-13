@@ -176,6 +176,25 @@ func main() {
 
 So `*` has two jobs. In a **type**, `*int` means "pointer to an int". In front of a **variable**, `*n` means "the value it points at".
 
+## Setting two things at once
+
+Go can fill several variables on one line. It works out the whole right side first, so this swaps them:
+
+```go run
+package main
+
+import "fmt"
+
+func main() {
+	first, second := "Ann", "Bob"
+	first, second = second, first
+
+	fmt.Println(first, second)
+}
+```
+
+In PHP you'd write `[$first, $second] = [$second, $first]`. It works through pointers too, with a `*` on each one.
+
 ## Fix the copy
 
 `birthday` is changing a copy. Make it change the real user. You need two small edits.
@@ -276,7 +295,7 @@ Write three functions:
 3. `NameOf` returns the user's name, or `"Guest"` when the pointer is nil.
 
 ```hint
-The first lines are `func Rename(u *User, name string)`, `func Swap(a, b *int)` and `func NameOf(u *User) string`.
+The first lines are `func Rename(u *User, name string)`, `func Swap(a *int, b *int)` and `func NameOf(u *User) string`.
 ```
 
 ```hint
@@ -346,7 +365,7 @@ func Rename(u *User, name string) {
 }
 
 // Swap swaps the values that a and b point at.
-func Swap(a, b *int) {
+func Swap(a *int, b *int) {
 	*a, *b = *b, *a
 }
 

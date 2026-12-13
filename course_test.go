@@ -2,7 +2,10 @@ package main
 
 import (
 	"encoding/json"
-	"os"
+	"go/ast"
+	"go/parser"
+	"go/types"
+	"maps"
 	"os/exec"
 	"path/filepath"
 	"regexp"
@@ -19,6 +22,7 @@ var (
 	traces   = regexp.MustCompile("(?s)\n```go trace\n(.*?)\n```\n\n```steps\n(.*?)\n```")
 	taps     = regexp.MustCompile("(?s)\n```tap\n(.*?)\n---\n(.*?)(?:\n---\n(.*?))?\n```")
 	quizzes  = regexp.MustCompile("(?s)\n```quiz\n(.*?)\n```")
+	spoilers = regexp.MustCompile("(?s)\n```(?:hint|go answer)\n.*?\n```")
 )
 
 func lessons(t *testing.T) []Lesson {
@@ -46,21 +50,13 @@ func module(t *testing.T, files map[string]string) string {
 	t.Helper()
 
 	dir := t.TempDir()
-	for _, name := range []string{"go.mod", "go.sum"} {
-		raw, err := os.ReadFile(filepath.Join("framework", name))
-		if err != nil {
-			t.Fatal(err)
-		}
-		files[name] = strings.Replace(string(raw), "module framework", "module check", 1)
+	start, err := frameworkModule("check")
+	if err != nil {
+		t.Fatal(err)
 	}
-	for name, content := range files {
-		path := filepath.Join(dir, name)
-		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
-			t.Fatal(err)
-		}
+	maps.Copy(files, start)
+	if err := writeFiles(dir, files); err != nil {
+		t.Fatal(err)
 	}
 
 	return dir
@@ -312,4 +308,69 @@ func TestQuizzesHaveOneAnswerAndAReason(t *testing.T) {
 			}
 		}
 	}
+}
+
+// An answer may only use what its lesson, or one before it, has shown. A hint
+// doesn't count, because nobody should need one to hear that a function exists.
+func TestAnswersOnlyUseWhatWasTaught(t *testing.T) {
+	shower, err := newShower("show")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	taught := ""
+	for _, lesson := range lessons(t) {
+		text := "\n" + lesson.Text
+		for i, match := range tries.FindAllStringSubmatchIndex(text, -1) {
+			before := taught + spoilers.ReplaceAllString(text[:match[5]], "")
+			for _, name := range untaught(t, shower, text[match[6]:match[7]], before) {
+				t.Errorf("%s: challenge %d needs %s, which hasn't come up yet", lesson.Slug, i+1, name)
+			}
+		}
+
+		taught += spoilers.ReplaceAllString(text, "") + "\n" + lesson.Starter
+		for _, name := range untaught(t, shower, lesson.Solution, taught) {
+			t.Errorf("%s: the exercise needs %s, which hasn't come up yet", lesson.Slug, name)
+		}
+	}
+}
+
+// untaught returns the functions, methods, and names from other packages that
+// code uses, and the text in taught doesn't mention.
+func untaught(t *testing.T, shower *shower, code, taught string) []string {
+	t.Helper()
+
+	file, err := parser.ParseFile(shower.fset, "answer.go", code, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	info := &types.Info{Uses: map[*ast.Ident]types.Object{}}
+	config := types.Config{Importer: shower.importer}
+	if _, err := config.Check("answer", shower.fset, []*ast.File{file}, info); err != nil {
+		t.Fatal(err)
+	}
+
+	missing := map[string]bool{}
+	for _, object := range info.Uses {
+		name, boundary := object.Name(), `\b`
+		switch object := object.(type) {
+		case *types.Builtin:
+		case *types.Func, *types.Const, *types.TypeName, *types.Var:
+			if object.Pkg() == nil || object.Pkg().Name() == file.Name.Name || object.Pkg().Path() == "answer" {
+				continue
+			}
+			if function, ok := object.(*types.Func); ok && function.Signature().Recv() != nil {
+				name, boundary = "."+name, ""
+			} else if object.Parent() == object.Pkg().Scope() {
+				name = object.Pkg().Name() + "." + name
+			}
+		default:
+			continue
+		}
+		if !regexp.MustCompile(boundary + regexp.QuoteMeta(name) + `\b`).MatchString(taught) {
+			missing[name] = true
+		}
+	}
+
+	return slices.Sorted(maps.Keys(missing))
 }

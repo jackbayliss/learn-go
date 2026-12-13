@@ -100,6 +100,7 @@ func main() {
 
 	title = strings.TrimSpace(title)
 	fmt.Println(strings.ToUpper(title))
+	fmt.Println(strings.ToLower(title))
 	fmt.Println(strings.Contains(title, "Go"))
 	fmt.Println(strings.ReplaceAll(title, "fun", "easy"))
 	fmt.Println(strings.Split("a,b,c", ","))
@@ -162,6 +163,90 @@ func main() {
 
 	_, value, _ := strings.Cut(setting, "=")
 	fmt.Println(value)
+}
+```
+
+## Checking the start, trimming the ends
+
+Three more. The first two ask a question, so they give back true or false:
+
+```go run
+package main
+
+import (
+	"fmt"
+	"strings"
+)
+
+func main() {
+	fmt.Println(strings.HasPrefix("/users", "/"))
+	fmt.Println(strings.HasSuffix("photo.png", ".jpg"))
+	fmt.Println(strings.Trim("[draft]", "[]"))
+}
+```
+
+`HasPrefix` and `HasSuffix` are PHP's `str_starts_with` and `str_ends_with`.
+
+`Trim` takes characters off both ends, like PHP's `trim` with a second argument. `"[]"` means "any `[` or `]`", not the two together.
+
+Print only the tags, without their `#`.
+
+```go try
+package main
+
+import (
+	"fmt"
+	"strings"
+)
+
+func main() {
+	for _, word := range strings.Split("learning #go is #fun", " ") {
+		fmt.Println(word)
+	}
+}
+```
+
+```want
+go
+fun
+```
+
+```go answer
+package main
+
+import (
+	"fmt"
+	"strings"
+)
+
+func main() {
+	for _, word := range strings.Split("learning #go is #fun", " ") {
+		if strings.HasPrefix(word, "#") {
+			fmt.Println(strings.Trim(word, "#"))
+		}
+	}
+}
+```
+
+## Splitting into words
+
+`Split` cuts at **every** space, so two spaces in a row leave an empty piece between them. `Fields` is made for words. It treats any amount of space as one gap, and ignores the ends.
+
+`%q` puts quotes around each piece, so you can see the empty ones:
+
+```go run
+package main
+
+import (
+	"fmt"
+	"strings"
+)
+
+func main() {
+	text := " one  two "
+
+	fmt.Printf("%q\n", strings.Split(text, " "))
+	fmt.Printf("%q\n", strings.Fields(text))
 }
 ```
 

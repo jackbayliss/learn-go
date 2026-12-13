@@ -110,6 +110,8 @@ func main() {
 }
 ```
 
+`fmt.Printf` has one of these too. `fmt.Fprintf(out, "%d left\n", 3)` is `Printf`, with the place to write to in front.
+
 `greet` has no idea where its words are going. So a test can pass a `strings.Builder` and read what was written. In the next lesson, you'll pass a web response.
 
 ```quiz

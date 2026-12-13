@@ -126,7 +126,7 @@ return env, errors.Join(problems...)
    - Skip blank lines, and lines starting with `#`.
    - A line with no `=` is a mistake. Report **all** of them, each as `line 3: expected NAME=value`, wrapping `ErrSyntax`.
    - When there's any mistake, return a nil `*Env` with the error.
-2. **`(e *Env) String(name, fallback string) string`** returns the value, or the fallback if it isn't set.
+2. **`(e *Env) String(name string, fallback string) string`** returns the value, or the fallback if it isn't set.
 3. **`(e *Env) Value[T any](name string, fallback T, parse func(string) (T, error)) (T, error)`**
    - Not set: return the fallback and nil.
    - Set but it won't parse: return the fallback, and an error that starts with the name, such as `APP_PORT: ...`, wrapping the parser's error.
@@ -288,7 +288,7 @@ func Parse(text string) (*Env, error) {
 }
 
 // String returns a setting, or fallback when it isn't set.
-func (e *Env) String(name, fallback string) string {
+func (e *Env) String(name string, fallback string) string {
 	if value, ok := e.values[name]; ok {
 		return value
 	}

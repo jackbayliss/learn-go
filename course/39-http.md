@@ -132,6 +132,22 @@ application/json
 201 {"id": 1}
 ```
 
+## Statuses have names
+
+`http.StatusCreated` is only a name for the number 201. You can write `201` if you prefer, but the names are easier to read. These are the ones you'll use:
+
+| Name | Number | When |
+| --- | --- | --- |
+| `http.StatusOK` | 200 | It worked |
+| `http.StatusCreated` | 201 | You made something |
+| `http.StatusNoContent` | 204 | It worked, and there's nothing to say |
+| `http.StatusBadRequest` | 400 | They sent something you can't read |
+| `http.StatusUnauthorized` | 401 | They need to sign in |
+| `http.StatusNotFound` | 404 | There's no such thing |
+| `http.StatusMethodNotAllowed` | 405 | Right path, wrong method |
+| `http.StatusUnprocessableEntity` | 422 | You can read it, but it breaks your rules |
+| `http.StatusInternalServerError` | 500 | Your code went wrong |
+
 ## JSON in and out
 
 You could use `Marshal`, but for the web there's a shortcut. An encoder writes straight to the response, and a decoder reads straight from the request:

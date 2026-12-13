@@ -64,7 +64,7 @@ import (
 	"fmt"
 )
 
-func withdraw(balance, amount int) (int, error) {
+func withdraw(balance int, amount int) (int, error) {
 	if amount <= 0 {
 		return 0, errors.New("the amount must be more than zero")
 	}

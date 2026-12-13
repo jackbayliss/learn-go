@@ -21,6 +21,7 @@ type _served struct{ handler http.Handler }
 
 func (s _served) ServeHTTP(w *httptest.ResponseRecorder, r *http.Request) {
 	asked := r.Method + " " + r.URL.RequestURI()
+	sent := _headers(r.Header)
 	if r.Body != nil {
 		body, _ := io.ReadAll(r.Body)
 		r.Body = io.NopCloser(bytes.NewReader(body))
@@ -31,11 +32,18 @@ func (s _served) ServeHTTP(w *httptest.ResponseRecorder, r *http.Request) {
 
 	s.handler.ServeHTTP(w, r)
 
-	said := asked + " → " + strconv.Itoa(w.Code) + " " + _short(strings.TrimSpace(w.Body.String()))
-	for _, name := range slices.Sorted(maps.Keys(w.Header())) {
-		if !slices.Contains([]string{"Content-Type", "Content-Length", "X-Request-Id"}, name) {
-			said += "  " + name + ": " + strings.Join(w.Header()[name], ", ")
+	answered := strconv.Itoa(w.Code) + " " + _short(strings.TrimSpace(w.Body.String()))
+	_show(_answer, asked+sent+" → "+answered+_headers(w.Header()))
+}
+
+// _headers writes out the headers that say something about a lesson.
+func _headers(header http.Header) string {
+	var text strings.Builder
+	for _, name := range slices.Sorted(maps.Keys(header)) {
+		if !slices.Contains([]string{"Accept", "Content-Type", "Content-Length", "X-Request-Id"}, name) {
+			text.WriteString("  " + name + ": " + strings.Join(header[name], ", "))
 		}
 	}
-	_show(_answer, said)
+
+	return text.String()
 }

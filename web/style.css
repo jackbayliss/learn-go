@@ -67,6 +67,11 @@ td, th { text-align: left; vertical-align: top; padding: 7px 10px 7px 0; border-
 .wrap { overflow-x: auto; }
 td code { white-space: nowrap; }
 #panel td { overflow-wrap: anywhere; }
+.passes { margin: 18px 0; }
+.passes summary { font-weight: 600; padding: 6px 0; }
+.passes td { width: 50%; padding-left: 12px; }
+.passes td code { white-space: normal; overflow-wrap: anywhere; }
+.passes tbody th { padding-top: 14px; border: 0; font-size: 15px; }
 .cheats code { white-space: normal; }
 
 .example { margin: 16px 0; border: 1.5px solid var(--go); border-radius: 10px; overflow: hidden; }

@@ -443,6 +443,27 @@
     return { box, waiting: () => answers[key] === undefined };
   }
 
+  // passes shows what each test calls, and what it wants back, so you can see
+  // what your code will be given before you write it.
+  function passes(lesson) {
+    const checks = (lesson.checks ?? []).filter(({ calls }) => calls.length);
+    if (!checks.length) return [];
+
+    const rows = checks.flatMap(({ name, calls }) => [
+      el("tr", {}, el("th", { colSpan: 2, textContent: readable(name) })),
+      ...calls.map((line) => {
+        const at = line.indexOf(" → "), code = (text) => el("code", { innerHTML: paint(text, "go") });
+        return at < 0 ? el("tr", {}, el("td", { colSpan: 2 }, code(line))) : el("tr", {}, el("td", {}, code(line.slice(0, at))), el("td", {}, code(line.slice(at + 3))));
+      }),
+    ]);
+    const head = el("thead", {}, el("tr", {}, el("th", { textContent: "The test calls" }), el("th", { textContent: "It should give back" })));
+    return [el("details", { className: "passes", open: true },
+      el("summary", { textContent: "What the tests pass in" }),
+      el("p", { textContent: "You don't type these in anywhere. Run tests calls your code with them, and checks what comes back." }),
+      el("div", { className: "wrap" }, el("table", {}, head, el("tbody", {}, ...rows))),
+    )];
+  }
+
   function hints(list, lesson) {
     const box = el("div"), more = el("button");
     const draw = () => {
@@ -473,7 +494,8 @@
     const article = $("#lesson"), all = steps(lesson), quizzes = [], progress = state(lesson);
     let questions = 0, challenges = 0, guesses = 0, orders = 0, taps = 0, held = false;
 
-    const draw = ({ title, tokens }) => {
+    const draw = (step) => {
+      const { title, tokens } = step;
       const section = el("section"), clues = [];
       let i = 0;
       if (title) section.append(el("h3", { innerHTML: marked.parseInline(title) }));
@@ -501,6 +523,7 @@
             section.append(el("div", { className: "pair" }, el("div", {}, el("b", { textContent: "PHP" }), block(text, "php")), el("div", {}, el("b", { textContent: "Go" }), block(tokens[++i].text, "go"))));
           } else section.append(block(text, lang));
         }
+        if (!held && step === all.at(-1)) section.append(...passes(lesson));
         if (!held && clues.length) section.append(hints(clues, lesson));
       };
       fill();

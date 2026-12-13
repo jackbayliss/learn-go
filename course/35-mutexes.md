@@ -271,7 +271,7 @@ Build a cache that's safe to share, with Laravel's `remember`.
 
 1. `NewCache() *Cache`
 2. `Get(key string) (string, bool)`
-3. `Put(key, value string)`
+3. `Put(key string, value string)`
 4. `Remember(key string, create func() string) string` returns the saved value. If there isn't one, it calls `create`, saves the answer and returns it.
 
 `create` is slow, so it must run **once** per key, even when twenty goroutines ask at the same moment.
@@ -402,7 +402,7 @@ func (c *Cache) Get(key string) (string, bool) {
 }
 
 // Put saves a value.
-func (c *Cache) Put(key, value string) {
+func (c *Cache) Put(key string, value string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
