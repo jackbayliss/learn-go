@@ -15,7 +15,8 @@ type Part struct {
 	Soon    []string `json:"soon"`
 }
 
-// Lesson is one directory in course.
+// Lesson is one Markdown file in course: a # title, the text, and then the
+// exercise in code blocks marked "go starter", "go test", and "go solution".
 type Lesson struct {
 	Slug     string `json:"slug"`
 	Title    string `json:"title"`
@@ -33,9 +34,9 @@ func loadCourse(dir string) ([]Part, error) {
 	}
 
 	var outline []struct {
-		Title   string
-		Lessons []string
-		Soon    []string
+		Title   string   `json:"title"`
+		Lessons []string `json:"lessons"`
+		Soon    []string `json:"soon"`
 	}
 	if err := json.Unmarshal(raw, &outline); err != nil {
 		return nil, fmt.Errorf("outline.json: %w", err)
@@ -45,9 +46,13 @@ func loadCourse(dir string) ([]Part, error) {
 	for _, entry := range outline {
 		part := Part{Title: entry.Title, Lessons: []Lesson{}, Soon: entry.Soon}
 		for _, slug := range entry.Lessons {
-			lesson, err := loadLesson(dir, slug)
+			raw, err := os.ReadFile(filepath.Join(dir, slug+".md"))
 			if err != nil {
 				return nil, err
+			}
+			lesson, err := parseLesson(slug, string(raw))
+			if err != nil {
+				return nil, fmt.Errorf("%s.md: %w", slug, err)
 			}
 			part.Lessons = append(part.Lessons, lesson)
 		}
@@ -57,31 +62,38 @@ func loadCourse(dir string) ([]Part, error) {
 	return parts, nil
 }
 
-func loadLesson(dir, slug string) (Lesson, error) {
+func parseLesson(slug, text string) (Lesson, error) {
 	lesson := Lesson{Slug: slug}
+	text = strings.ReplaceAll(text, "\r\n", "\n")
 
-	// The Go files end in .txt so the go command leaves them alone: a
-	// starter is meant to fail, and it declares the same names as its solution.
-	files := map[string]*string{
-		"lesson.md":            &lesson.Text,
-		"starter.go.txt":       &lesson.Starter,
-		"exercise_test.go.txt": &lesson.Test,
-		"solution.go.txt":      &lesson.Solution,
+	var err error
+	if lesson.Starter, text, err = cutBlock(text, "go starter"); err != nil {
+		return Lesson{}, err
 	}
-	for name, content := range files {
-		raw, err := os.ReadFile(filepath.Join(dir, slug, name))
-		if err != nil {
-			return Lesson{}, err
-		}
-		*content = strings.ReplaceAll(string(raw), "\r\n", "\n")
+	if lesson.Test, text, err = cutBlock(text, "go test"); err != nil {
+		return Lesson{}, err
+	}
+	if lesson.Solution, text, err = cutBlock(text, "go solution"); err != nil {
+		return Lesson{}, err
 	}
 
-	heading, text, _ := strings.Cut(lesson.Text, "\n")
+	heading, text, _ := strings.Cut(text, "\n")
 	title, ok := strings.CutPrefix(heading, "# ")
 	if !ok {
-		return Lesson{}, fmt.Errorf("%s: lesson.md must start with a # title", slug)
+		return Lesson{}, fmt.Errorf("the first line must be a # title")
 	}
 	lesson.Title, lesson.Text = title, strings.TrimSpace(text)
 
 	return lesson, nil
+}
+
+// cutBlock returns the code in text's block marked info, and text without it.
+func cutBlock(text, info string) (code, rest string, err error) {
+	before, after, found := strings.Cut(text, "\n```"+info+"\n")
+	code, after, closed := strings.Cut(after, "\n```")
+	if !found || !closed {
+		return "", "", fmt.Errorf("there is no ```%s block", info)
+	}
+
+	return code + "\n", before + after, nil
 }

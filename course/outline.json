@@ -1,0 +1,36 @@
+[
+  {
+    "title": "1. The basics",
+    "lessons": ["01-hello", "02-variables", "03-functions", "04-if-and-switch", "05-loops", "06-slices", "07-maps", "08-strings"]
+  },
+  {
+    "title": "2. Go's version of classes",
+    "lessons": [],
+    "soon": ["Structs", "Methods", "Pointers", "Constructors", "Packages", "Embedding", "Interfaces", "Any and type switches"]
+  },
+  {
+    "title": "3. Writing it the Go way",
+    "lessons": [],
+    "soon": ["Errors", "Wrapping errors", "Defer, panic and recover", "Functions as values", "Slices that share memory", "Generics", "Generic methods", "JSON", "Writing tests"]
+  },
+  {
+    "title": "4. Doing things at once",
+    "lessons": [],
+    "soon": ["Goroutines", "Channels and select", "Mutexes", "Context"]
+  },
+  {
+    "title": "5. Build a simple app",
+    "lessons": [],
+    "soon": ["HTTP handlers", "Plan a to-do list app", "Tasks over HTTP", "Saving tasks", "Test it, then write it from empty"]
+  },
+  {
+    "title": "6. Build a small go-framework",
+    "lessons": [],
+    "soon": ["Request, Response and Handler", "Middleware", "Router, Route and groups", "Fail", "Precognition", "Query builder"]
+  },
+  {
+    "title": "7. Read the real thing",
+    "lessons": [],
+    "soon": ["Follow a request through go-framework"]
+  }
+]
