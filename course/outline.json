@@ -1,12 +1,11 @@
 [
   {
     "title": "1. The basics",
-    "lessons": ["01-hello", "02-variables", "03-functions", "04-if-and-switch", "05-loops", "06-slices", "07-maps", "08-strings"]
+    "lessons": ["01-hello", "02-variables", "03-functions", "04-if-and-switch", "05-loops", "06-slices", "07-maps", "08-strings", "09-project-router"]
   },
   {
     "title": "2. Go's version of classes",
-    "lessons": [],
-    "soon": ["Structs", "Methods", "Pointers", "Constructors", "Packages", "Embedding", "Interfaces", "Any and type switches"]
+    "lessons": ["10-structs", "11-methods", "12-pointers", "13-constructors", "14-packages", "15-embedding", "16-interfaces", "17-any", "18-project-precognitive"]
   },
   {
     "title": "3. Writing it the Go way",
@@ -26,7 +25,7 @@
   {
     "title": "6. Build a small go-framework",
     "lessons": [],
-    "soon": ["Request, Response and Handler", "Middleware", "Router, Route and groups", "Fail", "Precognition", "Query builder"]
+    "soon": ["Request, Response and Handler", "Middleware", "The full router", "Fail", "Live validation", "Query builder"]
   },
   {
     "title": "7. Read the real thing",
