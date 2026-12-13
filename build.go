@@ -9,9 +9,11 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -163,7 +165,8 @@ func exports(packages []string) (map[string]string, error) {
 }
 
 // pack joins files into one: the length of a JSON index, the index of names
-// and sizes, then the files in that order.
+// and sizes, then the files in that order. Names are sorted so the same files
+// always pack the same way.
 func pack(files map[string]string) ([]byte, error) {
 	type entry struct {
 		Name string `json:"name"`
@@ -171,8 +174,8 @@ func pack(files map[string]string) ([]byte, error) {
 	}
 	var index []entry
 	var content bytes.Buffer
-	for name, file := range files {
-		raw, err := os.ReadFile(file)
+	for _, name := range slices.Sorted(maps.Keys(files)) {
+		raw, err := os.ReadFile(files[name])
 		if err != nil {
 			return nil, err
 		}
