@@ -1,0 +1,472 @@
+"use strict";
+(async () => {
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const $$ = (selector) => document.querySelectorAll(selector);
+  const escape = (text) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  function el(tag, props = {}, ...children) {
+    const node = Object.assign(document.createElement(tag), props);
+    node.append(...children);
+    return node;
+  }
+
+  /* Saved progress */
+
+  const KEY = "learn-go";
+  const blank = () => ({ version: 1, current: "", lessons: {}, words: [] });
+  let saved = blank();
+  try { saved = { ...blank(), ...JSON.parse(localStorage.getItem(KEY) ?? "{}") }; } catch {}
+
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(saved));
+      $("#saved").textContent = "Saved";
+    } catch {
+      $("#saved").textContent = "Your browser won't save here";
+    }
+  }
+
+  const course = await (await fetch("course.json")).json();
+  const lessons = course.parts.flatMap((part) => part.lessons);
+  const scratchpad = {
+    slug: "scratchpad", title: "Scratchpad", scratch: true,
+    text: "Try anything you like here. Press **Run** to see what it prints.\n\nIt's saved like everything else.",
+    starter: 'package main\n\nimport "fmt"\n\nfunc main() {\n\tfmt.Println("Hello!")\n}\n',
+  };
+  const state = (lesson) => (saved.lessons[lesson.slug] ??= { step: 0, code: lesson.starter, quiz: {}, hints: 0, done: false });
+  let current;
+
+  /* Showing code */
+
+  const PHP = /(\/\/[^\n]*)|(&#39;.*?&#39;|&#34;.*?&#34;)|(\$\w+)|\b(abstract|array|bool|catch|class|clone|const|echo|else|elseif|extends|false|final|finally|fn|for|foreach|function|if|implements|instanceof|int|interface|match|namespace|new|null|private|protected|public|readonly|return|static|string|switch|throw|true|try|use|while|as|float|void|mixed|default|self)\b/g;
+
+  function paint(code, language) {
+    if (language === "php") {
+      return escape(code).replace(PHP, (all, comment, string, variable) => `<span class="cm-${comment ? "comment" : string ? "string" : variable ? "variable-2" : "keyword"}">${all}</span>`);
+    }
+    if (language !== "go") return escape(code);
+
+    const mode = CodeMirror.getMode({ indentUnit: 4 }, "text/x-go"), status = CodeMirror.startState(mode);
+    return code.split("\n").map((line) => {
+      const stream = new CodeMirror.StringStream(line, 4);
+      let html = "";
+      while (!stream.eol()) {
+        const style = mode.token(stream, status), text = escape(stream.current());
+        html += style ? `<span class="cm-${style}">${text}</span>` : text;
+        stream.start = stream.pos;
+      }
+      return html;
+    }).join("\n");
+  }
+
+  const block = (code, language) => el("pre", { className: "static", innerHTML: `<code>${paint(code, language)}</code>` });
+
+  const options = (play) => ({
+    mode: "text/x-go", indentUnit: 4, tabSize: 4, indentWithTabs: true, lineNumbers: true, autoCloseBrackets: true, matchBrackets: true,
+    // Tab indents, so Esc is the way out for someone using only a keyboard.
+    extraKeys: { "Ctrl-Enter": play, "Cmd-Enter": play, Esc: (cm) => cm.getInputField().blur() },
+  });
+
+  /* Running code */
+
+  async function ready(box) {
+    const bar = el("progress", { max: 1, value: 0 }), words = el("p", {}, "Getting Go ready…");
+    const timer = setTimeout(() => box.replaceChildren(words, bar), 150);
+    try {
+      await golang.load(course.assets, (part, total) => {
+        bar.value = part;
+        words.textContent = part < 1 ? `Downloading Go: ${Math.round((part * total) / 1e6)} of ${Math.round(total / 1e6)} MB. This only happens once.` : "Starting Go…";
+      });
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function explain(text, notes) {
+    for (const [pattern, words] of notes) {
+      const match = text.match(pattern);
+      if (match) return words.replace(/\$(\d)/g, (_, n) => escape(match[n] ?? ""));
+    }
+  }
+
+  function problems(error, jump) {
+    const lines = error.trim().split("\n").filter((line) => !/^#|too many errors/.test(line));
+    const shown = lines.slice(0, 4).map((line) => {
+      const match = line.match(/^(?:\.?\/)?(\w+\.go):(\d+):(\d+): (.*)$/);
+      const text = match ? match[4] : line, help = explain(text, ERRORS);
+      const inTests = match?.[1] === "exercise_test.go";
+      const box = el("div", { className: "problem" });
+      if (match && jump && !inTests) box.append(el("button", { textContent: `Line ${match[2]}`, onclick: () => jump(match[2] - 1, match[3] - 1) }));
+      else if (match) box.append(el("b", { textContent: inTests ? "The tests say: " : `Line ${match[2]}: ` }));
+      box.append(el("code", { textContent: text }));
+      if (help) box.append(el("p", { innerHTML: help }));
+      return box;
+    });
+    if (lines.length > 4) shown.push(el("p", { textContent: `And ${lines.length - 4} more. Fix the first one first, because it often causes the rest.` }));
+    return shown;
+  }
+
+  function outcome({ output, stopped }) {
+    const help = stopped ?? explain(output, CRASHES);
+    return help ? [el("p", { className: "problem", innerHTML: help })] : [];
+  }
+
+  const readable = (name) => {
+    const words = name.replace(/^Test/, "").replace(/([a-z\d])([A-Z])/g, "$1 $2").split(" ");
+    return words.map((word, i) => (i ? word.toLowerCase() : word)).join(" ");
+  };
+
+  // tests reads what `go test -v` prints into a list of tests.
+  function tests(output) {
+    const found = [];
+    for (const line of output.split("\n")) {
+      const started = line.match(/^=== RUN\s+(Test[^/\s]+)$/), ended = line.match(/^--- (PASS|FAIL): (\S+)/);
+      if (started) found.push({ name: started[1], lines: [], passed: false });
+      else if (ended) found.find(({ name }) => name === ended[2]).passed = ended[1] === "PASS";
+      else if (found.length && line.trim() && !/^\s*(===|---)|^(PASS|FAIL)$/.test(line)) found.at(-1).lines.push(line.replace(/^\s*exercise_test\.go:\d+: /, "").replace(/^ {4,8}/, ""));
+    }
+    return found;
+  }
+
+  /* The editor */
+
+  const editor = CodeMirror($("#editor"), options(() => run()));
+  const documents = {};
+  let pause;
+
+  function tab(name) {
+    for (const button of $$("#tabs button")) button.setAttribute("aria-pressed", button.dataset.tab === name);
+    editor.swapDoc(documents[name]);
+    editor.setOption("readOnly", name === "test");
+  }
+
+  function view(name) {
+    $("main").dataset.view = name;
+    for (const button of $$("#views button")) button.setAttribute("aria-pressed", button.dataset.view === name);
+    editor.refresh();
+  }
+
+  function jump(line, column) {
+    tab("code");
+    view("code");
+    editor.setCursor(line, column);
+    editor.focus();
+    const mark = editor.addLineClass(line, "background", "oops");
+    const clear = () => { editor.removeLineClass(mark, "background", "oops"); editor.off("change", clear); };
+    editor.on("change", clear);
+  }
+
+  editor.on("change", () => {
+    if (!current || editor.getDoc() !== documents.code) return;
+    state(current).code = editor.getValue();
+    $("#saved").textContent = "";
+    clearTimeout(pause);
+    pause = setTimeout(save, 300);
+  });
+
+  function replace(code) {
+    if (code === documents.code.getValue()) return;
+    const cursor = documents.code.getCursor();
+    documents.code.setValue(code);
+    documents.code.setCursor(cursor);
+  }
+
+  async function busy(work) {
+    const box = $("#result"), buttons = [$("#run"), $("#tidy")];
+    if (buttons[0].disabled) return;
+    for (const button of buttons) button.disabled = true;
+    try {
+      await ready(box);
+      box.replaceChildren(el("p", { textContent: "Running…" }));
+      await work(box, current);
+    } catch (error) {
+      box.replaceChildren(el("p", { className: "problem", textContent: error.message }));
+    } finally {
+      for (const button of buttons) button.disabled = false;
+    }
+  }
+
+  const tidy = () => busy(async (box, lesson) => {
+    const result = await golang.format(documents.code.getValue());
+    if (lesson !== current) return box.replaceChildren();
+    if (!result.error) replace(result.code);
+    box.replaceChildren(...(result.error ? problems(result.error, jump) : []));
+  });
+
+  const run = () => busy(async (box, lesson) => {
+    tab("code");
+    const tidied = await golang.format(documents.code.getValue());
+    if (lesson !== current) return box.replaceChildren();
+    if (tidied.error) return box.replaceChildren(...problems(tidied.error, jump));
+    replace(tidied.code);
+
+    const result = await golang.run(tidied.code, lesson.test);
+    if (lesson !== current) return box.replaceChildren();
+    if (result.error) return box.replaceChildren(...problems(result.error, jump));
+    if (lesson.scratch) return box.replaceChildren(el("pre", { textContent: result.output || "It ran, but printed nothing." }), ...outcome(result));
+
+    const found = tests(result.output);
+    const rows = found.map((test) => {
+      const row = el("div", { className: test.passed ? "test" : "test fail" }, el("b", { textContent: test.passed ? "✓" : "✗" }), el("span", { textContent: readable(test.name) }));
+      if (test.lines.length) row.append(el("pre", { textContent: test.lines.slice(0, 12).join("\n") }));
+      return row;
+    });
+    box.replaceChildren(...rows, ...(result.code ? outcome(result) : []));
+    if (result.code === 0 && found.length && found.every((test) => test.passed)) finish(lesson, tidied.code, box);
+    box.scrollTop = 0;
+  });
+
+  // learn ticks off the keywords you typed. Those the starter came with don't
+  // count.
+  function learn(lesson, code) {
+    const count = (text) => {
+      const all = {};
+      for (const [word] of text.replace(/\/\/.*|"(?:\\.|[^"\\])*"|`[^`]*`/g, "").matchAll(/\w+/g)) all[word] = (all[word] ?? 0) + 1;
+      return all;
+    };
+    const before = count(lesson.starter), after = count(code);
+    const fresh = Object.keys(KEYWORDS).filter((word) => (after[word] ?? 0) > (before[word] ?? 0) && !saved.words.includes(word));
+    saved.words.push(...fresh);
+    return fresh;
+  }
+
+  function finish(lesson, code, box) {
+    const fresh = learn(lesson, code), next = lessons[lessons.indexOf(lesson) + 1];
+    state(lesson).done = true;
+    save();
+    header();
+
+    const won = el("div", { className: "won" }, el("p", { textContent: fresh.length ? `All passing! New keywords: ${fresh.join(", ")}.` : "All passing!" }));
+    won.append(next ? el("button", { className: "go", textContent: `Next: ${next.title}`, onclick: () => open(next) }) : "That's every lesson written so far.");
+    box.prepend(won);
+  }
+
+  /* The lesson */
+
+  function example(code) {
+    const holder = el("div"), out = el("pre", { className: "out", hidden: true }), button = el("button", { className: "go", textContent: "Run" });
+    const play = async () => {
+      if (button.disabled) return;
+      button.disabled = true;
+      out.hidden = false;
+      try {
+        await ready(out);
+        out.textContent = "Running…";
+        const result = await golang.run(cm.getValue());
+        if (result.error) out.replaceChildren(...problems(result.error));
+        else out.replaceChildren(result.output || "It ran, but printed nothing.", ...outcome(result));
+      } catch (error) {
+        out.textContent = error.message;
+      } finally {
+        button.disabled = false;
+      }
+    };
+    const cm = CodeMirror(holder, { ...options(play), value: code, viewportMargin: Infinity });
+    button.onclick = play;
+    setTimeout(() => cm.refresh());
+
+    return el("div", { className: "example" }, holder, el("div", { className: "play" }, button, "Change it and run it again"), out);
+  }
+
+  function quiz(text, key, lesson, answered) {
+    const lines = text.split("\n"), isChoice = (line) => /^- \[[ x]\] /.test(line);
+    const choices = lines.filter(isChoice), right = choices.findIndex((line) => line.startsWith("- [x]"));
+    const why = lines.filter((line) => line.startsWith("> ")).map((line) => line.slice(2)).join(" ");
+    const { quiz: answers } = state(lesson);
+
+    const show = () => {
+      buttons.forEach((button, i) => {
+        button.disabled = true;
+        if (i === right) button.classList.add("yes");
+        else if (i === answers[key]) button.classList.add("no");
+      });
+      box.append(el("div", { innerHTML: marked.parse(`**${answers[key] === right ? "Yes!" : "Not quite."}** ${why}`) }));
+    };
+    const buttons = choices.map((line, i) => el("button", { innerHTML: marked.parseInline(line.slice(6)), onclick: () => { answers[key] = i; save(); show(); answered(); } }));
+    const box = el("div", { className: "quiz" }, el("div", { innerHTML: marked.parse(lines.slice(0, lines.findIndex(isChoice)).join("\n")) }), ...buttons);
+    if (answers[key] !== undefined) show();
+
+    return { box, waiting: () => answers[key] === undefined };
+  }
+
+  function hints(list, lesson) {
+    const box = el("div"), more = el("button");
+    const draw = () => {
+      const { hints: shown } = state(lesson);
+      more.textContent = shown >= list.length ? "Show me the answer" : shown ? "Another hint" : "I'm stuck, give me a hint";
+      box.replaceChildren(...list.slice(0, shown).map((hint) => el("div", { className: "hint", innerHTML: marked.parse(hint) })));
+      if (shown <= list.length) box.append(more);
+      else box.append(block(lesson.solution.trim(), "go"), el("p", { textContent: "Read it, then type it yourself. Typing it is what makes it stick." }));
+    };
+    more.onclick = () => { state(lesson).hints++; save(); draw(); };
+    draw();
+    return box;
+  }
+
+  // A lesson's ## headings split it into steps, which show one at a time.
+  function steps(lesson) {
+    const all = [{ title: "", tokens: [] }];
+    for (const token of marked.lexer(lesson.text)) {
+      if (token.type === "heading" && token.depth === 2) all.push({ title: token.text, tokens: [] });
+      else if (token.type !== "space") all.at(-1).tokens.push(token);
+    }
+    return all.filter((step) => step.title || step.tokens.length);
+  }
+
+  function render(lesson) {
+    const article = $("#lesson"), all = steps(lesson), quizzes = [], progress = state(lesson);
+
+    const draw = ({ title, tokens }) => {
+      const section = el("section"), clues = [];
+      if (title) section.append(el("h3", { innerHTML: marked.parseInline(title) }));
+      for (let i = 0; i < tokens.length; i++) {
+        const { type, lang, text } = tokens[i];
+        if (type === "table") section.append(el("div", { className: "wrap", innerHTML: marked.parser([tokens[i]]) }));
+        else if (type !== "code") section.insertAdjacentHTML("beforeend", marked.parser([tokens[i]]));
+        else if (lang === "go run") section.append(example(text));
+        else if (lang === "hint") clues.push(text);
+        else if (lang === "quiz") {
+          quizzes.push(quiz(text, quizzes.length, lesson, check));
+          section.append(quizzes.at(-1).box);
+        } else if (lang === "php" && tokens[i + 1]?.lang === "go") {
+          section.append(el("div", { className: "pair" }, el("div", {}, el("b", { textContent: "PHP" }), block(text, "php")), el("div", {}, el("b", { textContent: "Go" }), block(tokens[++i].text, "go"))));
+        } else section.append(block(text, lang));
+      }
+      if (clues.length) section.append(hints(clues, lesson));
+      article.append(section);
+      return section;
+    };
+
+    const next = el("button", { className: "go next" });
+    const check = () => {
+      next.disabled = quizzes.some((question) => question.waiting());
+      next.textContent = next.disabled ? "Pick an answer to carry on" : "Continue";
+    };
+    const place = () => {
+      next.remove();
+      if (progress.step < all.length - 1) article.append(next);
+      check();
+    };
+    next.onclick = () => {
+      const section = draw(all[++progress.step]);
+      save();
+      place();
+      section.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    };
+
+    progress.step = Math.min(progress.step, all.length - 1);
+    article.replaceChildren(el("h2", { textContent: lesson.title }));
+    for (const step of all.slice(0, progress.step + 1)) draw(step);
+    place();
+  }
+
+  function open(lesson) {
+    current = lesson;
+    saved.current = lesson.slug;
+    render(lesson);
+    documents.code = CodeMirror.Doc(state(lesson).code, "text/x-go");
+    documents.test = CodeMirror.Doc(lesson.test ?? "", "text/x-go");
+    $("[data-tab=test]").hidden = !!lesson.scratch;
+    $("[data-tab=code]").textContent = lesson.scratch ? "main.go" : "exercise.go";
+    $("#run").textContent = lesson.scratch ? "Run" : "Run tests";
+    $("#reset").textContent = "Start again";
+    $("#result").replaceChildren();
+    tab("code");
+    view("read");
+    menu(false);
+    save();
+    header();
+    document.title = `${lesson.title} · Learn Go`;
+
+    // Pick up at the step you had reached.
+    const article = $("#lesson"), sections = article.querySelectorAll("section");
+    if (sections.length > 1) sections[sections.length - 1].scrollIntoView();
+    else article.scrollTop = 0;
+  }
+
+  /* Around the page */
+
+  function menu(show) {
+    $("#lessons").hidden = !show;
+    $("#menu").setAttribute("aria-expanded", show);
+  }
+
+  function header() {
+    const done = lessons.filter((lesson) => saved.lessons[lesson.slug]?.done).length;
+    $("#meter i").style.width = `${(done / lessons.length) * 100}%`;
+    $("#meter").setAttribute("aria-label", `${done} of ${lessons.length} lessons done`);
+    $("#words b").textContent = `${saved.words.length}/${Object.keys(KEYWORDS).length}`;
+
+    const entry = (lesson) => {
+      const button = el("button", { onclick: () => open(lesson) }, el("i", { textContent: saved.lessons[lesson.slug]?.done ? "✓" : "" }), lesson.title);
+      if (lesson === current) button.setAttribute("aria-current", "page");
+      return button;
+    };
+    const parts = course.parts.flatMap((part) => [
+      el("h2", { textContent: part.title }), ...part.lessons.map(entry), ...(part.soon ?? []).map((title) => el("p", { textContent: `${title} (coming)` })),
+    ]);
+    $("#lessons").replaceChildren(...parts, el("h2", { textContent: "Play" }), entry(scratchpad));
+  }
+
+  function panel(...content) {
+    $("#panel > div").replaceChildren(...content);
+    $("#panel").showModal();
+  }
+
+  function keywords() {
+    const rows = Object.entries(KEYWORDS).map(([word, meaning]) => `<tr><td>${saved.words.includes(word) ? "✓" : ""}</td><td><code>${word}</code></td><td>${escape(meaning)}</td></tr>`);
+    panel(
+      el("h2", { textContent: `${saved.words.length} of ${rows.length} keywords used` }),
+      el("p", { textContent: "These are all the keywords in Go. One gets a tick when you type it in an exercise that passes." }),
+      el("table", { innerHTML: rows.join("") }),
+    );
+  }
+
+  function backup() {
+    const text = el("textarea", { id: "backup-text", value: JSON.stringify(saved), ariaLabel: "Your progress" }), status = el("p");
+    const copy = async () => {
+      try { await navigator.clipboard.writeText(text.value); status.textContent = "Copied."; } catch { text.select(); status.textContent = "Press Ctrl+C to copy."; }
+    };
+    const restore = () => {
+      try {
+        const data = JSON.parse(text.value);
+        if (data.version !== 1 || typeof data.lessons !== "object") throw new Error("not a backup");
+        saved = { ...blank(), ...data };
+        save();
+        location.reload();
+      } catch {
+        status.textContent = "That isn't a Learn Go backup, so nothing changed.";
+      }
+    };
+    panel(
+      el("h2", { textContent: "Backup" }),
+      el("p", { textContent: "This is all your code and progress. Copy it somewhere safe. To move to another browser, paste it there and press Restore." }),
+      text, el("p", {}, el("button", { textContent: "Copy", onclick: copy }), " ", el("button", { textContent: "Restore", onclick: restore })), status,
+    );
+  }
+
+  function reset({ target }) {
+    if (target.textContent === "Start again") {
+      target.textContent = "Sure? This clears your code";
+      setTimeout(() => { target.textContent = "Start again"; }, 4000);
+      return;
+    }
+    tab("code");
+    documents.code.setValue(current.starter);
+    target.textContent = "Start again";
+  }
+
+  for (const button of $$("#tabs button")) button.onclick = () => tab(button.dataset.tab);
+  for (const button of $$("#views button")) button.onclick = () => view(button.dataset.view);
+  $("#menu").onclick = () => menu($("#lessons").hidden);
+  $("#words").onclick = keywords;
+  $("#backup").onclick = backup;
+  $("#run").onclick = run;
+  $("#tidy").onclick = tidy;
+  $("#reset").onclick = reset;
+  addEventListener("pagehide", save);
+
+  open([...lessons, scratchpad].find(({ slug }) => slug === saved.current) ?? lessons[0]);
+  golang.load(course.assets).catch(() => {});
+})().catch((error) => {
+  document.querySelector("#lesson").textContent = `The course couldn't start: ${error.message}`;
+});

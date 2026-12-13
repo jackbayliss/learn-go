@@ -1,0 +1,142 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#fff, #15181b);
+  --side: light-dark(#eef9fc, #1b2125);
+  --code: light-dark(#f5f8f9, #20262a);
+  --ink: light-dark(#1d2226, #eceff1);
+  --soft: light-dark(#56626b, #a3afb7);
+  --line: light-dark(#d5e3e8, #323b41);
+  --link: light-dark(#007391, #5dd3f0);
+  --good: light-dark(#1c7a43, #7bdc9f);
+  --bad: light-dark(#b3224b, #ff8fab);
+  --pick: light-dark(#bfe9f5, #234955);
+  --go: #00add8;
+  --deep: #06222b;
+  --sun: #fddd00;
+  --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+}
+
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { margin: 0; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); font: 17px/1.6 system-ui, "Segoe UI", sans-serif; }
+
+button { font: 600 15px/1.2 system-ui, "Segoe UI", sans-serif; color: inherit; background: none; border: 1.5px solid var(--line); border-radius: 8px; padding: 10px 14px; min-height: 40px; cursor: pointer; }
+button:hover { border-color: var(--go); }
+button:disabled { opacity: .55; cursor: default; }
+button.go { background: var(--go); border-color: var(--go); color: var(--deep); }
+:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+
+/* Around the page */
+header { display: flex; align-items: center; gap: 12px; padding: 10px 18px; background: var(--go); color: var(--deep); }
+header button { border-color: #06222b55; }
+header button:hover { border-color: var(--deep); }
+h1 { font-size: 21px; margin: 0; letter-spacing: -.01em; }
+#meter { flex: 1; max-width: 260px; height: 10px; margin-right: auto; border-radius: 9px; background: #06222b33; overflow: hidden; }
+#meter i { display: block; height: 100%; width: 0; background: var(--sun); transition: width .4s; }
+#views { display: none; }
+main { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+
+nav { position: absolute; z-index: 20; inset: 0 auto 0 0; width: min(360px, 100%); overflow: auto; padding: 8px 16px 30px; background: var(--side); border-right: 1px solid var(--line); }
+nav h2 { font-size: 15px; margin: 20px 0 4px; }
+nav button { display: flex; gap: 10px; width: 100%; text-align: left; border: 0; font-weight: 500; }
+nav button:hover { background: var(--pick); }
+nav button[aria-current] { background: var(--go); color: var(--deep); }
+nav i { font-style: normal; font-weight: 700; width: 18px; flex: none; }
+nav p { margin: 0; padding: 4px 10px 4px 42px; color: var(--soft); font-size: 15px; }
+
+/* The lesson */
+article { overflow: auto; padding: 30px clamp(18px, 3.4vw, 54px) 80px; outline: 0; }
+article > * { max-width: 720px; }
+article h2 { font-size: 36px; line-height: 1.1; letter-spacing: -.02em; margin: 0 0 6px; }
+article h3 { font-size: 23px; line-height: 1.25; margin: 38px 0 8px; }
+p, ul, ol { margin: 12px 0; }
+li { margin: 4px 0; }
+a { color: var(--link); }
+code { font: .9em/1.5 var(--mono); background: var(--code); border-radius: 5px; padding: 2px 5px; overflow-wrap: anywhere; }
+pre { margin: 0; padding: 13px 15px; overflow-x: auto; tab-size: 4; font: 14.5px/1.55 var(--mono); background: var(--code); border-radius: 9px; }
+pre code { background: none; padding: 0; font: inherit; overflow-wrap: normal; }
+.static { margin: 14px 0; }
+.pair { display: grid; gap: 10px; margin: 14px 0; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); }
+.pair > div { display: flex; flex-direction: column; }
+.pair b { font-size: 14px; margin-bottom: 4px; }
+.pair pre { flex: 1; margin: 0; }
+table { border-collapse: collapse; width: 100%; font-size: 16px; }
+td, th { text-align: left; vertical-align: top; padding: 7px 10px 7px 0; border-bottom: 1px solid var(--line); }
+.wrap { overflow-x: auto; }
+
+.example { margin: 16px 0; border: 1.5px solid var(--go); border-radius: 10px; overflow: hidden; }
+.example .CodeMirror { height: auto; }
+.example .play { display: flex; gap: 12px; align-items: center; padding: 9px 12px; background: var(--side); font-size: 15px; color: var(--soft); }
+.out { border-radius: 0; border-top: 1px solid var(--line); white-space: pre-wrap; }
+.out .problem, #result .problem { font: 16px/1.5 system-ui, "Segoe UI", sans-serif; }
+
+.quiz { margin: 20px 0; padding: 16px 18px; border-radius: 12px; background: light-dark(#fff8cc, #37320f); }
+.quiz p:first-child { margin-top: 0; font-weight: 600; }
+.quiz pre { margin: 8px 0; background: light-dark(#fffdf0, #25220c); }
+.quiz button { display: block; width: 100%; margin: 8px 0; text-align: left; font-weight: 500; background: var(--bg); }
+.quiz .yes, .quiz .no { opacity: 1; }
+.quiz .yes { border-color: var(--good); color: var(--good); }
+.quiz .no { border-color: var(--bad); color: var(--bad); text-decoration: line-through; }
+.hint { margin: 10px 0; padding: 2px 16px; background: var(--side); border-radius: 10px; }
+.next { margin-top: 30px; }
+
+/* The editor */
+#ide { display: flex; flex-direction: column; border-left: 1px solid var(--line); background: var(--code); }
+#tabs, #bar { display: flex; align-items: center; gap: 8px; padding: 9px 14px; background: var(--side); }
+#tabs button { border-color: transparent; }
+#tabs button[aria-pressed=true] { background: var(--bg); border-color: var(--go); }
+#saved { margin-left: auto; font-size: 14px; color: var(--soft); }
+kbd { margin-left: auto; font: 13px var(--mono); color: var(--soft); }
+#editor { flex: 1; min-height: 180px; }
+#editor .CodeMirror { height: 100%; }
+#result { max-height: 45%; overflow: auto; padding: 0 18px; background: var(--bg); border-top: 1px solid var(--line); }
+#result:empty { display: none; }
+#result > * { margin: 13px 0; }
+.test { display: grid; grid-template-columns: 24px minmax(0, 1fr); }
+.test b { color: var(--good); }
+.test.fail b { color: var(--bad); }
+.test pre { grid-column: 2; margin-top: 4px; padding: 8px 12px; white-space: pre-wrap; }
+.problem { margin: 10px 0; padding: 12px 15px; border-radius: 10px; background: light-dark(#fdeef2, #38202a); }
+.problem button { padding: 3px 9px; min-height: 30px; margin-right: 8px; }
+.problem code { background: none; padding: 0; }
+.problem p { margin: 7px 0 0; }
+.won { padding: 16px 18px; border-radius: 12px; background: light-dark(#dcf7e6, #173524); }
+.won p { margin: 0 0 12px; font-weight: 600; }
+progress { width: 100%; accent-color: var(--go); }
+
+.CodeMirror { font: 15px/1.6 var(--mono); background: var(--code); color: var(--ink); }
+.CodeMirror-gutters { background: var(--code); border: 0; }
+.CodeMirror-linenumber { color: var(--soft); }
+.CodeMirror-cursor { border-left: 2px solid var(--ink); }
+.CodeMirror-selected, .CodeMirror-focused .CodeMirror-selected, .CodeMirror-line::selection, .CodeMirror-line > span::selection, .CodeMirror-line > span > span::selection { background: var(--pick); }
+div.CodeMirror span.CodeMirror-matchingbracket { color: inherit; background: light-dark(#ffef8a, #5c5310); }
+.oops { background: light-dark(#fbd3de, #5a2436); }
+.cm-keyword { color: light-dark(#a8174b, #ff8fb1) !important; }
+.cm-string, .cm-string-2 { color: light-dark(#1c7a43, #8fe0ac) !important; }
+.cm-comment { color: light-dark(#64727b, #93a1a9) !important; }
+.cm-number, .cm-atom { color: light-dark(#8a5300, #ffc56b) !important; }
+.cm-variable-2 { color: var(--link) !important; }
+
+dialog { width: min(760px, calc(100% - 24px)); max-height: 86vh; padding: 22px; border: 0; border-radius: 14px; background: var(--bg); color: var(--ink); }
+dialog::backdrop { background: #06222bb0; }
+dialog form { float: right; }
+dialog h2 { margin: 0 0 8px; }
+textarea { width: 100%; height: 130px; padding: 10px; font: 14px var(--mono); color: inherit; background: var(--code); border: 1.5px solid var(--line); border-radius: 8px; }
+
+@media (max-width: 900px) {
+  #views { display: flex; gap: 8px; padding: 8px 16px; background: var(--side); }
+  #views button { flex: 1; }
+  #views button[aria-pressed=true] { background: var(--go); color: var(--deep); }
+  main { grid-template-columns: minmax(0, 1fr); }
+  main[data-view=read] #ide, main[data-view=code] article { display: none; }
+  #ide { border: 0; }
+}
+@media (max-width: 520px) {
+  header { flex-wrap: wrap; gap: 8px; padding: 8px 10px; }
+  header button { padding: 8px 10px; }
+  h1 { margin-right: auto; }
+  #meter, kbd { display: none; }
+  article h2 { font-size: 30px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

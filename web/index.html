@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Learn Go</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%2300add8'/><path d='M9 16h11M15 10l6 6-6 6' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<link rel="stylesheet" href="vendor/cm-codemirror.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <button id="menu" aria-expanded="false" aria-controls="lessons">Lessons</button>
+  <h1>Learn Go</h1>
+  <div id="meter" role="img"><i></i></div>
+  <button id="words">Keywords <b></b></button>
+  <button id="backup">Backup</button>
+</header>
+<div id="views" role="group" aria-label="View">
+  <button data-view="read" aria-pressed="true">Lesson</button>
+  <button data-view="code" aria-pressed="false">Code</button>
+</div>
+<main data-view="read">
+  <nav id="lessons" hidden aria-label="Lessons"></nav>
+  <article id="lesson" tabindex="-1">Loading…</article>
+  <section id="ide" aria-label="Editor">
+    <div id="tabs">
+      <button data-tab="code" aria-pressed="true">exercise.go</button>
+      <button data-tab="test" aria-pressed="false">Tests</button>
+      <span id="saved" role="status"></span>
+    </div>
+    <div id="editor"></div>
+    <div id="bar">
+      <button id="run" class="go">Run tests</button>
+      <button id="tidy">Tidy</button>
+      <button id="reset">Start again</button>
+      <kbd>Ctrl Enter</kbd>
+    </div>
+    <div id="result" aria-live="polite"></div>
+  </section>
+</main>
+<dialog id="panel"><form method="dialog"><button>Close</button></form><div></div></dialog>
+<script src="vendor/cm-codemirror.js"></script>
+<script src="vendor/cm-go.js"></script>
+<script src="vendor/cm-closebrackets.js"></script>
+<script src="vendor/cm-matchbrackets.js"></script>
+<script src="vendor/marked.min.js"></script>
+<script src="go.js"></script>
+<script src="notes.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
