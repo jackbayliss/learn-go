@@ -36,7 +36,7 @@ It's a variable at the top level, so everyone compares against the same one. Nam
 
 "not found" isn't much help in a log. You want to say **what** wasn't found, and still be able to ask `errors.Is`. That's what `%w` does. It wraps one error inside another.
 
-```go run
+```go guess
 package main
 
 import (
@@ -53,6 +53,12 @@ func main() {
 	fmt.Println(err == ErrNotFound)
 	fmt.Println(errors.Is(err, ErrNotFound))
 }
+```
+
+```want
+loading post 42: not found
+false
+true
 ```
 
 `==` says they're different, because one is wrapped around the other. `errors.Is` looks inside. It's like `$e->getPrevious()`, checked all the way down.
@@ -159,6 +165,20 @@ func main() {
 ```
 
 `errors.AsType[*StatusError](err)` means "is there one of these anywhere inside? Give it to me." It's comma ok again.
+
+```tap
+if failure, ok := errors.AsType[*StatusError](err); ok {
+---
+failure => The error it found, as a real `*StatusError`, so you can use its fields.
+ok => Whether it found one.
+errors.AsType => Searches an error, and everything wrapped inside it.
+[*StatusError] => The type to look for.
+(err) => The error to look in.
+ok => Only run the block if it found one.
+---
+Which part would change to look for a different kind of error? => [*StatusError]
+Which one would you read `.Status` from? => failure
+```
 
 The square brackets pass a **type**, which is what the generics lessons are about. In older code you'll see `errors.As(err, &failure)`, which does the same job.
 

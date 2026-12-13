@@ -4,7 +4,7 @@ Go has one loop word: `for`. There's no `while`, `foreach` or `do`. `for` does a
 
 The simplest one counts:
 
-```go run
+```go guess
 package main
 
 import "fmt"
@@ -14,6 +14,12 @@ func main() {
 		fmt.Println("Turn", i)
 	}
 }
+```
+
+```want
+Turn 0
+Turn 1
+Turn 2
 ```
 
 It starts at 0, so `range 3` gives you 0, 1 and 2.
@@ -51,6 +57,60 @@ func main() {
 ```
 
 `[]string{...}` is a list of strings. The next lesson is all about those.
+
+```go trace
+package main
+
+import "fmt"
+
+func main() {
+	total := 0
+	for i, n := range []int{5, 10} {
+		total = total + n
+		fmt.Println(i, total)
+	}
+}
+```
+
+```steps
+total := 0 => Starts at zero.
+main total = 0
+
+for i, n => First turn. `i` is the position and `n` is the value.
+main total = 0
+main i = 0
+main n = 5
+
+total = total + n => 0 + 5.
+main total = 5
+main i = 0
+main n = 5
+
+fmt.Println => Prints the position and the total so far.
+main total = 5
+main i = 0
+main n = 5
+prints 0 5
+
+for i, n => Second turn. `i` and `n` move on, but `total` keeps its value.
+main total = 5
+main i = 1
+main n = 10
+prints 0 5
+
+total = total + n => 5 + 10.
+main total = 15
+main i = 1
+main n = 10
+prints 0 5
+
+fmt.Println => Nothing's left after this, so the loop ends.
+main total = 15
+main i = 1
+main n = 10
+prints 0 5
+prints 1 15
+```
 
 ```quiz
 With the same `names`, what does `for name := range names` put in `name`?
@@ -154,6 +214,28 @@ Without running it again: which numbers does that print?
 - [x] 0, 1, 3, 4
 - [ ] 0, 1, 3, 4, 5
 > 2 is skipped by `continue`. At 5 the loop stops, before anything is printed.
+```
+
+## Build a loop
+
+Adding up a list is three moves: start at zero, add inside the loop, print after it.
+
+```go order
+package main
+
+import "fmt"
+
+func main() {
+	total := 0
+	for _, n := range []int{5, 10, 15} {
+		total = total + n
+	}
+	fmt.Println(total)
+}
+```
+
+```want
+30
 ```
 
 ## Countdown

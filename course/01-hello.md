@@ -16,12 +16,25 @@ That used the real Go compiler, running in your browser. Now change the message 
 
 ## What each line does
 
-| Line | What it means |
-| --- | --- |
-| `package main` | Every file starts by naming its package. `main` is special: it makes a program you can run. |
-| `import "fmt"` | Brings in the `fmt` package, which prints and formats text. People say "fumpt". |
-| `func main()` | Where the program starts. Go calls it for you. |
-| `fmt.Println(...)` | Prints a line. `fmt` is the package, and `Println` is a function inside it. |
+```tap
+package main
+
+import "fmt"
+
+func main() {
+	fmt.Println("Hello, Jack!")
+}
+---
+package main => Every file starts by naming its package. `main` is special: it makes a program you can run.
+import "fmt" => Brings in the `fmt` package, which prints and formats text. People say "fumpt".
+func main() => Where the program starts. Go calls it for you.
+fmt => The package that the next word lives in.
+Println => The function to call. It prints a line.
+"Hello, Jack!" => What to print. Text always has double quotes.
+---
+Which part does Go call for you? => func main()
+Which part makes `fmt` available in this file? => import "fmt"
+```
 
 Here it is next to PHP:
 

@@ -167,7 +167,7 @@ func main() {
 
 ## Letters that aren't one byte
 
-```go run
+```go guess
 package main
 
 import "fmt"
@@ -177,6 +177,11 @@ func main() {
 	fmt.Println(len(word))
 	fmt.Println(len([]rune(word)))
 }
+```
+
+```want
+5
+4
 ```
 
 `len` counts **bytes**, like PHP's `strlen`, and `é` takes two. A `rune` is Go's word for one character, so `[]rune(word)` gives you the characters, like `mb_strlen`.

@@ -84,7 +84,7 @@ func main() {
 
 `names[1:3]` means "from position 1, up to but not including 3".
 
-```go run
+```go guess
 package main
 
 import "fmt"
@@ -97,6 +97,13 @@ func main() {
 	fmt.Println(letters[2:])
 	fmt.Println(letters[len(letters)-1])
 }
+```
+
+```want
+[b c]
+[a b]
+[c d]
+d
 ```
 
 Leave out a side and it means "the start" or "the end". The last line is how you get the final item.
@@ -192,7 +199,29 @@ for _, m := range s {
 return names
 ```
 
-You can read all of that now. Start empty, loop, append, return. You'll write this shape hundreds of times.
+You can read all of that now. Build one that keeps only the big numbers:
+
+```go order
+package main
+
+import "fmt"
+
+func main() {
+	var big []int
+	for _, n := range []int{5, 200, 150} {
+		if n > 100 {
+			big = append(big, n)
+		}
+	}
+	fmt.Println(big)
+}
+```
+
+```want
+[200 150]
+```
+
+Start empty, loop, append. You'll write this shape hundreds of times.
 
 ## Your turn
 

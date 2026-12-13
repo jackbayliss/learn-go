@@ -39,7 +39,7 @@ The loop at the bottom looks normal. The function is the odd part, so let's take
 
 It returns a bool. `false` means the loop hit a `break`, so you should stop.
 
-```go run
+```go guess
 package main
 
 import (
@@ -67,6 +67,14 @@ func main() {
 		}
 	}
 }
+```
+
+```want
+making 5
+got 5
+making 4
+got 4
+told to stop
 ```
 
 Look at the order. It makes one, uses one, makes one, uses one. It never makes 3, 2 or 1.
@@ -97,8 +105,18 @@ There are two types:
 
 Suppose a table has a million rows. `Get` would load all of them into memory. An iterator fetches a batch, hands them out, and fetches the next:
 
-```go
+```tap
 func Cursor[T any](ctx context.Context, query string, args ...any) iter.Seq2[T, error]
+---
+Cursor => Its name.
+[T any] => What to turn each row into.
+ctx context.Context => Lets the query be cancelled. You'll meet it in Part 4.
+query string => The SQL.
+args ...any => As many values as the query needs, of any type.
+iter.Seq2[T, error] => An iterator that gives two things each time: a T and an error.
+---
+Which part do you loop over? => iter.Seq2[T, error]
+You want rows as `User`. Which part becomes `[User]`? => [T any]
 ```
 
 ```go

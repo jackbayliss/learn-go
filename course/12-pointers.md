@@ -2,9 +2,9 @@
 
 This is the one people fear. It comes down to a single question: **am I giving you a copy, or the real thing?**
 
-Run this, and look at what it prints:
+Here's a function that renames a user.
 
-```go run
+```go guess
 package main
 
 import "fmt"
@@ -24,7 +24,51 @@ func main() {
 }
 ```
 
-It still says Jack. In PHP, it would have changed.
+```want
+Jack
+```
+
+It still says Jack. In PHP, it would have changed. Step through it to see why:
+
+```go trace
+package main
+
+import "fmt"
+
+type User struct {
+	Name string
+}
+
+func rename(u User) {
+	u.Name = "Changed"
+}
+
+func main() {
+	user := User{Name: "Jack"}
+	rename(user)
+	fmt.Println(user.Name)
+}
+```
+
+```steps
+user := User{ => `main` makes a user.
+main user = {Name: Jack}
+
+rename(user) => `main` calls `rename` and hands over `user`.
+main user = {Name: Jack}
+
+func rename => Go has **copied** it. There are two users now: `user` and `u`.
+main user = {Name: Jack}
+rename u = {Name: Jack}
+
+u.Name = "Changed" => This changes `u`, and only `u`.
+main user = {Name: Jack}
+rename u = {Name: Changed}
+
+fmt.Println => `rename` has finished, so `u` is gone. `user` was never touched.
+main user = {Name: Jack}
+prints Jack
+```
 
 PHP passes objects so that both sides share one. **Go copies.** `rename` got its own copy, changed that, and threw it away.
 
@@ -58,6 +102,46 @@ Two small marks changed:
 | --- | --- | --- |
 | `&user` | When you call it | "the address of user" |
 | `*User` | In the type | "an address where a User lives" |
+
+```go trace
+package main
+
+import "fmt"
+
+type User struct {
+	Name string
+}
+
+func rename(u *User) {
+	u.Name = "Changed"
+}
+
+func main() {
+	user := User{Name: "Jack"}
+	rename(&user)
+	fmt.Println(user.Name)
+}
+```
+
+```steps
+user := User{ => The same start: `main` makes a user.
+main user = {Name: Jack}
+
+rename(&user) => The `&` means it hands over where `user` lives, not a copy of it.
+main user = {Name: Jack}
+
+func rename => There's still only **one** user. `u` is an arrow pointing at it.
+main user = {Name: Jack}
+rename u = → main user
+
+u.Name = "Changed" => Go follows the arrow and changes what's there.
+main user = {Name: Changed}
+rename u = → main user
+
+fmt.Println => `u` is gone, but the change it made is still here.
+main user = {Name: Changed}
+prints Changed
+```
 
 Think of a document. Passing `user` is handing over a photocopy. Passing `&user` is sharing the link, so edits show up for everyone.
 

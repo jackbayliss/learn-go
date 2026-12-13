@@ -69,6 +69,58 @@ func main() {
 }
 ```
 
+Step through this one, and watch what each variable holds:
+
+```go trace
+package main
+
+import "fmt"
+
+func main() {
+	price := 10
+	total := price
+	price = 99
+	fmt.Println(price, total)
+}
+```
+
+```steps
+price := 10 => Makes `price` and puts 10 in it.
+main price = 10
+
+total := price => Makes `total`, with a **copy** of what's in `price`.
+main price = 10
+main total = 10
+
+price = 99 => Changes `price`. `total` has its own 10, so it stays put.
+main price = 99
+main total = 10
+
+fmt.Println => Prints them both.
+main price = 99
+main total = 10
+prints 99 10
+```
+
+Now build one. Order matters here: adding first gives a different answer.
+
+```go order
+package main
+
+import "fmt"
+
+func main() {
+	price := 10
+	price = price * 2
+	price = price + 5
+	fmt.Println(price)
+}
+```
+
+```want
+25
+```
+
 ## A variable keeps its type
 
 In PHP a variable can hold a number now and text later. In Go it can't.

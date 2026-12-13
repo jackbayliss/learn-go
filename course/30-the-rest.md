@@ -6,7 +6,7 @@ Go is small. After this lesson you'll have met nearly all of its grammar. These 
 
 `:=` inside a block makes a **new** variable, even if one with that name exists outside:
 
-```go run
+```go guess
 package main
 
 import "fmt"
@@ -21,6 +21,11 @@ func main() {
 
 	fmt.Println("outside:", price)
 }
+```
+
+```want
+inside: 80
+outside: 100
 ```
 
 The inner `price` hides the outer one, then vanishes. Go won't warn you, and it catches everybody sooner or later. Fix this one:
@@ -121,7 +126,7 @@ Inside a `for` loop there's a `switch`, and inside a `case` you write `break`. W
 
 A `case` normally stops by itself. `fallthrough` carries on into the next one, **without checking it**:
 
-```go run
+```go guess
 package main
 
 import "fmt"
@@ -140,6 +145,12 @@ func main() {
 		fmt.Println("Help pages")
 	}
 }
+```
+
+```want
+Phone support
+Email support
+Help pages
 ```
 
 ## Things that run by themselves

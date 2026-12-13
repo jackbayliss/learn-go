@@ -89,6 +89,40 @@ td code { white-space: nowrap; }
 .verdict:empty { display: none; }
 .warmup { margin: 18px 0; }
 .warmup summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+
+/* The hands-on pieces */
+.play-box { margin: 22px 0; padding: 16px 18px; border: 1.5px solid var(--line); border-radius: 12px; }
+.play-box > * { margin: 10px 0; }
+.play-box > :first-child { margin-top: 0; }
+.play-box textarea { display: block; height: auto; font-size: 16px; resize: vertical; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.row span { color: var(--soft); font-size: 15px; }
+.pieces { white-space: pre-wrap; line-height: 2.5; font-size: 16px; }
+.pieces button { font: inherit; line-height: 1.5; min-height: 0; padding: 3px 5px; border: 0; border-bottom: 3px dashed var(--go); border-radius: 5px 5px 0 0; text-align: left; }
+.pieces button:hover, .pieces .on { background: var(--pick); }
+.pieces .seen { border-bottom-style: solid; }
+.pieces .yes { background: light-dark(#c9f0d7, #1e4a31); }
+.pieces .no { background: light-dark(#fbd3de, #5a2436); }
+.meaning { min-height: 3.2em; }
+.count { color: var(--soft); font-size: 15px; }
+.count:empty { display: none; }
+.lines { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.lines button { font: 15px/1.4 var(--mono); background: var(--code); text-align: left; overflow-wrap: anywhere; }
+.yours { min-height: 60px; padding: 12px; border: 2px dashed var(--line); border-radius: 10px; }
+.yours p { margin: 0; color: var(--soft); }
+.stage { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); align-items: start; }
+.rows { padding: 13px 0; }
+.rows div { padding: 0 15px; min-width: max-content; }
+.rows .on { background: light-dark(#ffef8a, #5c5310); }
+.memory { display: flex; flex-direction: column; gap: 8px; }
+.frame { padding: 8px 12px 10px; border-radius: 10px; background: var(--side); }
+.frame b { font: 600 14px var(--mono); color: var(--soft); }
+.slot { display: flex; gap: 10px; justify-content: space-between; align-items: baseline; margin-top: 6px; padding: 5px 9px; border: 2px solid var(--line); border-radius: 7px; background: var(--bg); font: 15px var(--mono); }
+.slot code { background: none; padding: 0; text-align: right; }
+.slot.fresh code { font-weight: 700; color: var(--good); }
+.slot.pointer code { color: var(--link); }
+.slot.target { border-color: var(--go); }
+.prints { margin-top: 8px; color: var(--soft); }
 .hint { margin: 10px 0; padding: 2px 16px; background: var(--side); border-radius: 10px; }
 .next { margin-top: 30px; }
 

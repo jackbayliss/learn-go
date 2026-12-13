@@ -67,19 +67,24 @@ In `func (b Basket) Total() int`, what is `b`?
 
 ## Reading any method
 
-Here's how to take one apart, in order:
+Here's a real one from go-framework. Take it apart:
 
-```go
+```tap
 func (rt *Router) Post(uri string, handler web.Handler) *Route
+---
+func => A function.
+(rt *Router) => It belongs to `Router`. Inside, the router is called `rt`.
+Post => Its name.
+uri string => The first thing that goes in.
+handler web.Handler => The second thing that goes in: a `Handler`, from the `web` package.
+*Route => It gives back a `Route`.
+---
+Which part is PHP's `$this`? => (rt *Router)
+What do you get back? => *Route
+What would you call it as? => Post
 ```
 
-| Part | Meaning |
-| --- | --- |
-| `func` | A function |
-| `(rt *Router)` | that belongs to `Router`, called `rt` inside |
-| `Post` | named Post |
-| `(uri string, handler web.Handler)` | takes a uri and a handler |
-| `*Route` | gives back a `Route` |
+Owner, name, what goes in, what comes out. Every method you'll ever read has that shape.
 
 That's `Route::post()` in go-framework. The names `rt`, `r` and `u` are short on purpose. Go people keep receivers to a letter or two, because you see them constantly.
 

@@ -29,7 +29,7 @@ Which type holds prices (decimals) by product name?
 
 ## Asking for a key that isn't there
 
-```go run
+```go guess
 package main
 
 import "fmt"
@@ -40,6 +40,11 @@ func main() {
 	fmt.Println(ages["Ann"])
 	fmt.Println(ages["Zed"])
 }
+```
+
+```want
+31
+0
 ```
 
 No error and no null. You get the zero value, which is `0` for an int.
@@ -60,6 +65,20 @@ func main() {
 		fmt.Println("No Zed in here")
 	}
 }
+```
+
+```tap
+if age, ok := ages["Zed"]; ok {
+---
+if => An ordinary `if`.
+age, ok => Two new variables. `age` is the value, and `ok` says whether it was there.
+:= => Makes both of them.
+ages["Zed"] => Looks up "Zed" in the map.
+; => Setup on the left, question on the right.
+ok => The question: was it there?
+---
+Which part decides whether the block runs? => ok
+Which part looks in the map? => ages["Zed"]
 ```
 
 People call this **comma ok**. It's Go's `isset`, and it's the same `if` with a semicolon you met earlier. go-framework does this kind of check on nearly a thousand lines.
@@ -105,6 +124,31 @@ func main() {
 		fmt.Println("No cake today")
 	}
 }
+```
+
+Put this one together. It looks up two people, and only one is there:
+
+```go order
+package main
+
+import "fmt"
+
+func main() {
+	ages := map[string]int{"Ann": 31}
+	for _, name := range []string{"Ann", "Zed"} {
+		age, ok := ages[name]
+		if !ok {
+			fmt.Println("No", name)
+			continue
+		}
+		fmt.Println(name, age)
+	}
+}
+```
+
+```want
+Ann 31
+No Zed
 ```
 
 ## An empty map needs making

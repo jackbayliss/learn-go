@@ -66,6 +66,19 @@ func Query[T any]() *Builder[T]
 func (b *Builder[T]) Where(column, operator string, value any) *Builder[T]
 ```
 
+```tap
+func (b *Builder[T]) Where(column, operator string, value any) *Builder[T]
+---
+(b *Builder[T]) => It belongs to a `Builder` of some type T. A query for posts has `Post` as its T.
+Where => Its name.
+column, operator string => Two strings, such as "votes" and ">".
+value any => The value to compare with. It could be any type.
+*Builder[T] => It gives back a builder of the **same** T, so you can chain.
+---
+Which part lets you write `.Where(...).Where(...)`? => *Builder[T]
+Which input takes a number, a string or anything else? => value any
+```
+
 So `model.Query[Post]()` gives you a `*Builder[Post]`. Every `Where` hands back another `*Builder[Post]`, and `Get` can give you a real `[]Post`. The type travels down the whole chain.
 
 ## Methods with their own type

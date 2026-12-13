@@ -40,7 +40,7 @@ It returns a pointer, `*Counter`, so everyone who holds it shares the same count
 
 The receiver follows the same rule as the last lesson. `(c Counter)` gets a copy, and `(c *Counter)` gets the real one.
 
-```go run
+```go guess
 package main
 
 import "fmt"
@@ -62,6 +62,11 @@ func main() {
 	counter.Add()
 	fmt.Println(counter.count)
 }
+```
+
+```want
+0
+1
 ```
 
 ```quiz

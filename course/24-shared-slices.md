@@ -2,7 +2,7 @@
 
 Structs copy. Ints copy. So this should surprise you:
 
-```go run
+```go guess
 package main
 
 import "fmt"
@@ -16,7 +16,46 @@ func main() {
 }
 ```
 
+```want
+[99 2 3]
+```
+
 The original changed. A slice doesn't hold its items. It holds a **pointer** to them, and copying the slice copies only the pointer.
+
+```go trace
+package main
+
+import "fmt"
+
+func main() {
+	original := []int{1, 2, 3}
+	copied := original
+	copied[0] = 99
+	fmt.Println(original)
+}
+```
+
+```steps
+original := => The three numbers live in memory. `original` is an arrow to them.
+main original = → memory items
+memory items = [1 2 3]
+
+copied := => Go copies `original`. But `original` is an arrow, so now there are two arrows to the same place.
+main original = → memory items
+main copied = → memory items
+memory items = [1 2 3]
+
+copied[0] = 99 => Follow the arrow, and change the first one.
+main original = → memory items
+main copied = → memory items
+memory items = [99 2 3]
+
+fmt.Println => `original` looks in the same place, so it sees the 99.
+main original = → memory items
+main copied = → memory items
+memory items = [99 2 3]
+prints [99 2 3]
+```
 
 PHP arrays don't do this, so it's the biggest trap in Go for a PHP developer.
 
@@ -45,7 +84,7 @@ You pass a slice to a function, and it sets `items[0] = "x"`. Does the caller se
 
 ## Append makes it stranger
 
-```go run
+```go guess
 package main
 
 import "fmt"
@@ -60,6 +99,11 @@ func main() {
 	fmt.Println(first)
 	fmt.Println(second)
 }
+```
+
+```want
+[a b SECOND]
+[a b SECOND]
 ```
 
 `make([]string, 2, 10)` makes a slice with 2 items and room for 10.

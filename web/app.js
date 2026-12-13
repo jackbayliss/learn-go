@@ -244,28 +244,34 @@
 
   /* The lesson */
 
+  // execute runs a program and shows what happened in out.
+  async function execute(code, button, out) {
+    if (button.disabled) return;
+    button.disabled = true;
+    out.hidden = false;
+    try {
+      await ready(out);
+      out.textContent = "Running…";
+      const result = await golang.run(code);
+      if (result.error) out.replaceChildren(...problems(result.error));
+      else out.replaceChildren(result.output || "It ran, but printed nothing.", ...outcome(result));
+      return result;
+    } catch (error) {
+      out.textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  }
+
   function example(code, { label = "Change it and run it again", changed, finished } = {}) {
     const holder = el("div"), out = el("pre", { className: "out", hidden: true }), button = el("button", { className: "go", textContent: "Run" });
-    const play = async () => {
-      if (button.disabled) return;
-      button.disabled = true;
-      out.hidden = false;
-      try {
-        await ready(out);
-        out.textContent = "Running…";
-        const result = await golang.run(cm.getValue());
-        if (result.error) out.replaceChildren(...problems(result.error));
-        else out.replaceChildren(result.output || "It ran, but printed nothing.", ...outcome(result));
-        finished?.(result.output ?? "", cm.getValue());
-      } catch (error) {
-        out.textContent = error.message;
-      } finally {
-        button.disabled = false;
-      }
+    const start = async () => {
+      const result = await execute(cm.getValue(), button, out);
+      if (result) finished?.(result.output ?? "", cm.getValue());
     };
-    const cm = CodeMirror(holder, { ...options(play), value: code, viewportMargin: Infinity });
+    const cm = CodeMirror(holder, { ...options(start), value: code, viewportMargin: Infinity });
     if (changed) cm.on("change", () => changed(cm.getValue()));
-    button.onclick = play;
+    button.onclick = start;
     setTimeout(() => cm.refresh());
 
     return el("div", { className: "example" }, holder, el("div", { className: "play" }, button, label), out);
@@ -359,28 +365,42 @@
     return all.filter((step) => step.title || step.tokens.length);
   }
 
+  const { tap, guess, order, trace } = play({ el, paint, block, example, execute, state, save });
+
   function render(lesson) {
     const article = $("#lesson"), all = steps(lesson), quizzes = [], progress = state(lesson);
-    let questions = 0, challenges = 0;
+    let questions = 0, challenges = 0, guesses = 0, orders = 0, held = false;
 
     const draw = ({ title, tokens }) => {
       const section = el("section"), clues = [];
+      let i = 0;
       if (title) section.append(el("h3", { innerHTML: marked.parseInline(title) }));
-      for (let i = 0; i < tokens.length; i++) {
-        const { type, lang, text } = tokens[i];
-        if (type === "table") section.append(el("div", { className: "wrap", innerHTML: marked.parser([tokens[i]]) }));
-        else if (type !== "code") section.insertAdjacentHTML("beforeend", marked.parser([tokens[i]]));
-        else if (lang === "go run") section.append(example(text));
-        else if (lang === "go try") section.append(challenge(text, tokens[++i].text, tokens[++i].text, challenges++, lesson));
-        else if (lang === "hint") clues.push(text);
-        else if (lang === "quiz") {
-          quizzes.push(quiz(text, questions++, lesson, check));
-          section.append(quizzes.at(-1).box);
-        } else if (lang === "php" && tokens[i + 1]?.lang === "go") {
-          section.append(el("div", { className: "pair" }, el("div", {}, el("b", { textContent: "PHP" }), block(text, "php")), el("div", {}, el("b", { textContent: "Go" }), block(tokens[++i].text, "go"))));
-        } else section.append(block(text, lang));
-      }
-      if (clues.length) section.append(hints(clues, lesson));
+      // fill adds the rest of the step, stopping at a guess you haven't made.
+      const fill = () => {
+        for (held = false; i < tokens.length && !held; i++) {
+          const { type, lang, text } = tokens[i];
+          if (type === "table") section.append(el("div", { className: "wrap", innerHTML: marked.parser([tokens[i]]) }));
+          else if (type !== "code") section.insertAdjacentHTML("beforeend", marked.parser([tokens[i]]));
+          else if (lang === "go run") section.append(example(text));
+          else if (lang === "tap") section.append(tap(text));
+          else if (lang === "go order") section.append(order(text, tokens[++i].text, orders++, lesson));
+          else if (lang === "go trace") section.append(trace(text, tokens[++i].text));
+          else if (lang === "go guess") {
+            const { box, waiting } = guess(text, tokens[++i].text, guesses++, lesson, () => { fill(); place(); });
+            section.append(box);
+            held = waiting;
+          } else if (lang === "go try") section.append(challenge(text, tokens[++i].text, tokens[++i].text, challenges++, lesson));
+          else if (lang === "hint") clues.push(text);
+          else if (lang === "quiz") {
+            quizzes.push(quiz(text, questions++, lesson, check));
+            section.append(quizzes.at(-1).box);
+          } else if (lang === "php" && tokens[i + 1]?.lang === "go") {
+            section.append(el("div", { className: "pair" }, el("div", {}, el("b", { textContent: "PHP" }), block(text, "php")), el("div", {}, el("b", { textContent: "Go" }), block(tokens[++i].text, "go"))));
+          } else section.append(block(text, lang));
+        }
+        if (!held && clues.length) section.append(hints(clues, lesson));
+      };
+      fill();
       article.append(section);
       return section;
     };
@@ -392,7 +412,7 @@
     };
     const place = () => {
       next.remove();
-      if (progress.step < all.length - 1) article.append(next);
+      if (progress.step < all.length - 1 && !held) article.append(next);
       check();
     };
     next.onclick = () => {
@@ -412,7 +432,10 @@
       });
       article.append(box);
     }
-    for (const step of all.slice(0, progress.step + 1)) draw(step);
+    for (let i = 0; i <= progress.step; i++) {
+      draw(all[i]);
+      if (held) progress.step = i;
+    }
     place();
   }
 

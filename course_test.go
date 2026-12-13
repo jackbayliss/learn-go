@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -14,6 +15,9 @@ import (
 var (
 	examples = regexp.MustCompile("(?s)\n```go run\n(.*?)\n```")
 	tries    = regexp.MustCompile("(?s)\n```go try\n(.*?)\n```\n\n```want\n(.*?)\n```\n\n```go answer\n(.*?)\n```")
+	guesses  = regexp.MustCompile("(?s)\n```go (?:guess|order)\n(.*?)\n```\n\n```want\n(.*?)\n```")
+	traces   = regexp.MustCompile("(?s)\n```go trace\n(.*?)\n```\n\n```steps\n(.*?)\n```")
+	taps     = regexp.MustCompile("(?s)\n```tap\n(.*?)\n---\n(.*?)(?:\n---\n(.*?))?\n```")
 	quizzes  = regexp.MustCompile("(?s)\n```quiz\n(.*?)\n```")
 )
 
@@ -129,20 +133,11 @@ func TestExamplesCompile(t *testing.T) {
 	}
 }
 
-func TestChallengesPrintWhatTheyAskFor(t *testing.T) {
-	answers, wants := map[string]string{}, map[string]string{}
-	for _, lesson := range lessons(t) {
-		found := tries.FindAllStringSubmatch("\n"+lesson.Text, -1)
-		if len(found) != strings.Count(lesson.Text, "```go try\n") {
-			t.Errorf("%s: every go try block needs a want block and a go answer block after it", lesson.Slug)
-		}
-		for i, match := range found {
-			name := lesson.Slug + "-" + strconv.Itoa(i+1)
-			answers[name+"/main.go"], wants[name] = match[3]+"\n", match[2]
-		}
-	}
+// prints runs each program and checks its output.
+func prints(t *testing.T, programs, wants map[string]string) {
+	t.Helper()
 
-	dir := module(t, answers)
+	dir := module(t, programs)
 	bin := filepath.Join(dir, "bin")
 	cmd := exec.Command("go", "build", "-o", bin+string(filepath.Separator), "./...")
 	cmd.Dir = dir
@@ -151,13 +146,87 @@ func TestChallengesPrintWhatTheyAskFor(t *testing.T) {
 	}
 
 	for name, want := range wants {
-		programs, err := filepath.Glob(filepath.Join(bin, name+"*"))
-		if err != nil || len(programs) == 0 {
+		built, err := filepath.Glob(filepath.Join(bin, name+"*"))
+		if err != nil || len(built) == 0 {
 			t.Fatalf("%s wasn't built: %v", name, err)
 		}
-		output, err := exec.Command(programs[0]).CombinedOutput()
+		output, err := exec.Command(built[0]).CombinedOutput()
 		if got := strings.TrimSpace(string(output)); err != nil || got != want {
-			t.Errorf("%s: the answer printed %q, but the challenge wants %q: %v", name, got, want, err)
+			t.Errorf("%s printed %q, but the lesson says %q: %v", name, got, want, err)
+		}
+	}
+}
+
+func TestChallengesAndGuessesPrintWhatTheLessonSays(t *testing.T) {
+	programs, wants := map[string]string{}, map[string]string{}
+	for _, lesson := range lessons(t) {
+		found := tries.FindAllStringSubmatch("\n"+lesson.Text, -1)
+		for i, match := range found {
+			name := lesson.Slug + "-try" + strconv.Itoa(i+1) + "-"
+			programs[name+"/main.go"], wants[name] = match[3]+"\n", match[2]
+		}
+
+		asked := guesses.FindAllStringSubmatch("\n"+lesson.Text, -1)
+		for i, match := range asked {
+			name := lesson.Slug + "-guess" + strconv.Itoa(i+1) + "-"
+			programs[name+"/main.go"], wants[name] = match[1]+"\n", match[2]
+		}
+
+		if blocks := strings.Count(lesson.Text, "```want\n"); len(found)+len(asked) != blocks {
+			t.Errorf("%s: %d of its %d want blocks belong to a challenge, a guess or an order", lesson.Slug, len(found)+len(asked), blocks)
+		}
+	}
+	prints(t, programs, wants)
+}
+
+func TestTracesMatchTheRealProgram(t *testing.T) {
+	programs, wants := map[string]string{}, map[string]string{}
+	for _, lesson := range lessons(t) {
+		for i, match := range traces.FindAllStringSubmatch("\n"+lesson.Text, -1) {
+			name := lesson.Slug + "-trace" + strconv.Itoa(i+1) + "-"
+			var printed []string
+			for step := range strings.SplitSeq(match[2], "\n\n") {
+				printed = nil
+				for j, line := range strings.Split(step, "\n") {
+					if output, ok := strings.CutPrefix(line, "prints "); ok {
+						printed = append(printed, output)
+					} else if j == 0 {
+						where, _, ok := strings.Cut(line, " => ")
+						if count := strings.Count(match[1], where); !ok || count != 1 {
+							t.Errorf("%s: %q is in the code %d times, but a step needs one line", name, where, count)
+						}
+					} else if !strings.Contains(line, " = ") {
+						t.Errorf("%s: %q should read frame variable = value", name, line)
+					}
+				}
+			}
+			programs[name+"/main.go"], wants[name] = match[1]+"\n", strings.Join(printed, "\n")
+		}
+	}
+	prints(t, programs, wants)
+}
+
+func TestTapsPointAtTheirCode(t *testing.T) {
+	for _, lesson := range lessons(t) {
+		found := taps.FindAllStringSubmatch("\n"+lesson.Text, -1)
+		if len(found) != strings.Count(lesson.Text, "```tap\n") {
+			t.Errorf("%s: a tap block needs code, then ---, then its pieces", lesson.Slug)
+		}
+		for _, match := range found {
+			rest, pieces := match[1], map[string]bool{}
+			for line := range strings.Lines(match[2]) {
+				piece, _, _ := strings.Cut(line, " => ")
+				_, after, ok := strings.Cut(rest, piece)
+				if !ok {
+					t.Errorf("%s: %q isn't in the rest of %q", lesson.Slug, piece, match[1])
+				}
+				rest, pieces[piece] = after, true
+			}
+			for line := range strings.Lines(match[3]) {
+				if _, answer, _ := strings.Cut(strings.TrimSpace(line), " => "); !pieces[answer] {
+					t.Errorf("%s: the answer %q isn't one of the pieces", lesson.Slug, answer)
+				}
+			}
 		}
 	}
 }
@@ -173,6 +242,9 @@ func TestCodeIsFormatted(t *testing.T) {
 		}
 		for i, match := range tries.FindAllStringSubmatch("\n"+lesson.Text, -1) {
 			files[lesson.Slug+"/answer"+strconv.Itoa(i+1)+".go"] = match[3] + "\n"
+		}
+		for i, match := range slices.Concat(guesses.FindAllStringSubmatch("\n"+lesson.Text, -1), traces.FindAllStringSubmatch("\n"+lesson.Text, -1)) {
+			files[lesson.Slug+"/guess"+strconv.Itoa(i+1)+".go"] = match[1] + "\n"
 		}
 	}
 

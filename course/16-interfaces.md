@@ -203,6 +203,22 @@ type Middleware interface {
 }
 ```
 
+```tap
+type Middleware interface {
+	Handle(r *Request, next Next) *Response
+}
+---
+type Middleware => A new type, called `Middleware`.
+interface => It's a list of methods, not data.
+Handle => The one method you need to have.
+r *Request => It has to take a request...
+next Next => ...and the next step in the chain, like `$next` in Laravel.
+*Response => It has to give back a response.
+---
+What must your type have to be a `Middleware`? => Handle
+Which part is Laravel's `$next`? => next Next
+```
+
 And here's a type from `web/precognition.go`:
 
 ```go

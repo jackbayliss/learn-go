@@ -193,7 +193,7 @@ You probably do this in Laravel already. In Go it's close to a rule.
 
 ## Switch
 
-```go run
+```go guess
 package main
 
 import "fmt"
@@ -210,6 +210,10 @@ func main() {
 		fmt.Println("Something else")
 	}
 }
+```
+
+```want
+Missing
 ```
 
 There's no `break`, because a case stops by itself. One case can list several values.

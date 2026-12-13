@@ -25,7 +25,7 @@ The nice part is that opening and closing sit next to each other. You can't forg
 
 ## Last in, first out
 
-```go run
+```go guess
 package main
 
 import "fmt"
@@ -36,6 +36,49 @@ func main() {
 
 	fmt.Println("1: cook")
 }
+```
+
+```want
+1: cook
+2: wash up
+3: turn off the lights
+```
+
+```go trace
+package main
+
+import "fmt"
+
+func main() {
+	defer fmt.Println("lights off")
+	defer fmt.Println("wash up")
+
+	fmt.Println("cook")
+}
+```
+
+```steps
+"lights off" => `defer` doesn't run it. It goes on a pile, for later.
+waiting 1 = lights off
+
+"wash up" => This one goes on top of the pile.
+waiting 2 = wash up
+waiting 1 = lights off
+
+"cook" => An ordinary line, so it runs now.
+waiting 2 = wash up
+waiting 1 = lights off
+prints cook
+
+"wash up" => The function is ending. Go takes from the **top** of the pile.
+waiting 1 = lights off
+prints cook
+prints wash up
+
+"lights off" => Then the next one down, until the pile is empty.
+prints cook
+prints wash up
+prints lights off
 ```
 
 They run in reverse order, which makes sense: you undo things in the opposite order to doing them.
@@ -120,7 +163,7 @@ A visitor submits a form with no email address. What should your code do?
 
 A web server can't die because one page has a bug. So it catches the panic, with `recover` inside a deferred function:
 
-```go run
+```go guess
 package main
 
 import "fmt"
@@ -141,6 +184,13 @@ func main() {
 	handle(func() { panic("a bug") })
 	fmt.Println("Still running")
 }
+```
+
+```want
+Hello
+200 OK
+500 Server Error: a bug
+Still running
 ```
 
 `defer func() { ... }()` makes a function with no name and defers calling it. Those last `()` are the call, and forgetting them is a classic slip.

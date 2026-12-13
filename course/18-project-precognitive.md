@@ -62,9 +62,9 @@ type Route struct {
 
 ## Why groups make a copy
 
-Imagine `Prefix` changed the router it was called on. Run this and look at the last path:
+Imagine `Prefix` changed the router it was called on. Watch the last path:
 
-```go run
+```go guess
 package main
 
 import "fmt"
@@ -86,6 +86,11 @@ func main() {
 	fmt.Println(admin.prefix + "/users")
 	fmt.Println(route.prefix + "/about")
 }
+```
+
+```want
+/admin/users
+/admin/about
 ```
 
 The about page ended up inside `/admin`. The group **leaked**.
@@ -141,6 +146,75 @@ func main() {
 	fmt.Println(admin.prefix + "/users")
 	fmt.Println(route.prefix + "/about")
 }
+```
+
+Here it is with the shared table added. Watch which parts are shared and which are copied:
+
+```go trace
+package main
+
+import "fmt"
+
+type Table struct {
+	routes []string
+}
+
+type Router struct {
+	table  *Table
+	prefix string
+}
+
+func (rt *Router) Prefix(prefix string) *Router {
+	return &Router{table: rt.table, prefix: rt.prefix + prefix}
+}
+
+func (rt *Router) Post(path string) {
+	rt.table.routes = append(rt.table.routes, rt.prefix+path)
+}
+
+func main() {
+	route := &Router{table: &Table{}}
+	admin := route.Prefix("/admin")
+	admin.Post("/users")
+	route.Post("/about")
+	fmt.Println(route.table.routes)
+}
+```
+
+```steps
+route := &Router => One router and one table. The router points at the table.
+route table = → shared table
+route prefix = ""
+shared table = []
+
+return &Router => `Prefix` makes a **second** router. It copies the arrow, so both point at the same table. The prefix is the new router's own.
+route table = → shared table
+route prefix = ""
+admin table = → shared table
+admin prefix = "/admin"
+shared table = []
+
+admin.Post => `admin` follows its arrow and adds a route, with its own prefix in front.
+route table = → shared table
+route prefix = ""
+admin table = → shared table
+admin prefix = "/admin"
+shared table = [/admin/users]
+
+route.Post => `route` adds to the same table. Its prefix is still empty, so nothing leaked.
+route table = → shared table
+route prefix = ""
+admin table = → shared table
+admin prefix = "/admin"
+shared table = [/admin/users /about]
+
+fmt.Println => One list, holding both.
+route table = → shared table
+route prefix = ""
+admin table = → shared table
+admin prefix = "/admin"
+shared table = [/admin/users /about]
+prints [/admin/users /about]
 ```
 
 go-framework does the same thing in a helper called `derive`:

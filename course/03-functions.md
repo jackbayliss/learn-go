@@ -19,16 +19,20 @@ Read it left to right: "func add takes a, an int, and b, an int, and gives back 
 
 ## Reading the first line
 
-```go
+```tap
 func repeat(word string, times int) string
+---
+func => Here comes a function.
+repeat => Its name.
+word string => The first thing that goes in. It's called `word`, and it's a string.
+times int => The second thing that goes in. It's called `times`, and it's an int.
+string => What comes out.
+---
+What does it give back? => string
+Which input is a number? => times int
 ```
 
-| Part | Meaning |
-| --- | --- |
-| `func` | Here comes a function |
-| `repeat` | Its name |
-| `(word string, times int)` | What goes in |
-| `string` | What comes out |
+You'll get a lot of these. Reading Go is mostly knowing which piece is which.
 
 When neighbours share a type you can write it once: `a, b int` means both are ints.
 
@@ -81,7 +85,7 @@ func main() {
 
 This is the big one. A Go function can return **more than one value**.
 
-```go run
+```go guess
 package main
 
 import "fmt"
@@ -94,6 +98,10 @@ func main() {
 	whole, left := divide(17, 5)
 	fmt.Println(whole, "remainder", left)
 }
+```
+
+```want
+3 remainder 2
 ```
 
 In PHP you'd return an array and unpack it. Here it's built in: the two types go in brackets, and you catch both values with a comma.

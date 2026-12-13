@@ -26,11 +26,23 @@ func (e *Env) Value[T any](name string, fallback T, parse func(string) (T, error
 
 ## Read that signature
 
-Take it a piece at a time:
+```tap
+func (e *Env) Value[T any](name string, fallback T, parse func(string) (T, error)) T
+---
+(e *Env) => It belongs to `Env`.
+Value => Its name.
+[T any] => It works for any type of setting.
+name string => Which setting you want.
+fallback T => What you get if it isn't set.
+parse func(string) (T, error) => A function that turns text into a T, and might fail.
+T => The setting, as a T.
+---
+Where does `strconv.Atoi` go? => parse func(string) (T, error)
+What do you get when it isn't set? => fallback T
+Which part makes it generic? => [T any]
+```
 
-- `[T any]` means this works for any type of setting
-- `fallback T` is what you get if it isn't set
-- `parse func(string) (T, error)` is a function that turns text into a T
+Yours will also give back an error, instead of hiding it.
 
 ```quiz
 You call `env.Value("APP_PORT", 80, strconv.Atoi)`. What is T, and how does Go know?

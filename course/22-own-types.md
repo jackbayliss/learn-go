@@ -73,7 +73,7 @@ The brackets group declarations so you don't repeat `const`. It works for `var`,
 
 When you don't care about the values, only that they're different, use `iota`. It starts at 0 and goes up by one on each line:
 
-```go run
+```go guess
 package main
 
 import "fmt"
@@ -90,6 +90,11 @@ func main() {
 	fmt.Println(Small, Medium, Large)
 	fmt.Println(Large > Small)
 }
+```
+
+```want
+0 1 2
+true
 ```
 
 `Medium` and `Large` repeat the line above, with `iota` one higher each time. go-framework does this too, in `model/model.go`:

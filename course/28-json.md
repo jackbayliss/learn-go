@@ -95,6 +95,37 @@ func main() {
 
 `[]byte(text)` is the same text as raw bytes, which is what most input and output works with.
 
+Put a full read together, with its error check:
+
+```go order
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+)
+
+const text = `{"title": "Hello"}`
+
+type Post struct {
+	Title string `json:"title"`
+}
+
+func main() {
+	var post Post
+	err := json.Unmarshal([]byte(text), &post)
+	if err != nil {
+		fmt.Println("Bad JSON:", err)
+		return
+	}
+	fmt.Println(post.Title)
+}
+```
+
+```want
+Hello
+```
+
 ## Options in the tag
 
 | Tag | Effect |

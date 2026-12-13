@@ -39,11 +39,19 @@ func main() {
 }
 ```
 
-| Part | Meaning |
-| --- | --- |
-| `[T any]` | "T stands for some type. Any type will do." |
-| `items []T` | "Give me a slice of that type" |
-| `T` at the end | "and I'll give you back one of them" |
+```tap
+func first[T any](items []T) T {
+---
+func first => A function called `first`.
+[T any] => T stands for some type, and any type will do.
+items => The name of what goes in.
+[]T => A slice of that type.
+T => It gives back one of them.
+---
+You pass a `[]string`. Which part turned into `[]string`? => []T
+Which part says T can be anything? => [T any]
+Which part is the result? => T
+```
 
 You didn't have to say what `T` was, because Go worked it out from the slice. `T` is only a name, and one capital letter is the habit.
 

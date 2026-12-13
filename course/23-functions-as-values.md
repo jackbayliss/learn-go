@@ -24,7 +24,7 @@ It's an ordinary `func` with no name. Its type is `func(int) int`.
 
 PHP makes you write `use ($count)`. Go just lets you use it, and it's the **real variable**, not a copy:
 
-```go run
+```go guess
 package main
 
 import "fmt"
@@ -46,6 +46,58 @@ func main() {
 	other := counter()
 	fmt.Println(other())
 }
+```
+
+```want
+1 2 3
+1
+```
+
+```go trace
+package main
+
+import "fmt"
+
+func counter() func() int {
+	count := 0
+
+	return func() int {
+		count++
+
+		return count
+	}
+}
+
+func main() {
+	next := counter()
+	fmt.Println("one:", next())
+	fmt.Println("two:", next())
+}
+```
+
+```steps
+next := counter() => `main` calls `counter`.
+
+count := 0 => `counter` makes a variable.
+counter count = 0
+
+return func() int { => It gives back a function that uses `count`. It isn't run yet.
+counter count = 0
+
+"one:" => `counter` finished long ago, but `count` is kept, because `next` still uses it.
+main next = a function using count
+counter count = 0
+
+count++ => The first call to `next` adds one to the real `count`.
+main next = a function using count
+counter count = 1
+prints one: 1
+
+count++ => The second call finds it where the first one left it.
+main next = a function using count
+counter count = 2
+prints one: 1
+prints two: 2
 ```
 
 `counter` gives back a function. Each one has its own `count`, which lives on for as long as the function does.
@@ -128,6 +180,17 @@ type Handler func(r *Request) *Response
 ```
 
 "A `Handler` is any function that takes a request and gives back a response." Your `posts.Store` fits, so it's a `Handler`.
+
+```tap
+type Handler func(r *Request) *Response
+---
+type Handler => A new type, called `Handler`.
+func => It's a function, not a struct.
+(r *Request) => One that takes a request...
+*Response => ...and gives back a response.
+---
+A function that takes a `*Request` and returns a `string` isn't a `Handler`. Which part does it break? => *Response
+```
 
 And since it's a type, it can have **methods**. This looks like madness the first time:
 

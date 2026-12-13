@@ -101,6 +101,20 @@ func Store(r *web.Request) *web.Response {
 }
 ```
 
+```tap
+form, err := r.Validate[StorePost]()
+---
+form => What you wanted: the validated form.
+err => What went wrong, or `nil`.
+:= => Makes both variables.
+r.Validate => A method on the request.
+[StorePost] => Which form to validate it as. This is a type, not a value.
+() => Calls it, with nothing passed in.
+---
+Which one do you check first? => err
+Which part says what type `form` will be? => [StorePost]
+```
+
 That's a go-framework handler. The save can't run by accident, because the function has already left.
 
 This one ignores its error and prints nonsense. Make it stop and print the message instead.
@@ -141,6 +155,33 @@ func main() {
 
 	fmt.Println("Packing", quantity, "boxes")
 }
+```
+
+Now build the whole pattern. Deal with the error first, then carry on:
+
+```go order
+package main
+
+import (
+	"fmt"
+	"strconv"
+)
+
+func main() {
+	for _, text := range []string{"42", "x"} {
+		number, err := strconv.Atoi(text)
+		if err != nil {
+			fmt.Println("Bad:", text)
+			continue
+		}
+		fmt.Println(number * 2)
+	}
+}
+```
+
+```want
+84
+Bad: x
 ```
 
 ## Why people end up liking it

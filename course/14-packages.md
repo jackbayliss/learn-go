@@ -26,11 +26,17 @@ You import the **package**, never one type from it. Then you reach in with a dot
 
 That dot is why Go code is full of `web.Request` and `http.Header`:
 
-```go
+```tap
 func Store(r *web.Request) *web.Response
+---
+Store => The function's name. The capital means other packages can call it.
+r => What the request is called inside the function.
+*web.Request => A pointer to a `Request`, which lives in the `web` package.
+*web.Response => A pointer to a `Response`, also from `web`.
+---
+Which part would your code call `r.URL` on? => r
+What does a handler have to give back? => *web.Response
 ```
-
-"`Request` from the `web` package, and `Response` from the `web` package."
 
 It also explains short names. `web.Request` already says web, so nobody writes `web.WebRequest`.
 
