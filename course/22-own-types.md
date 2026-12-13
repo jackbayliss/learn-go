@@ -110,7 +110,7 @@ const (
 ```
 
 ```quiz
-In the code above, what is `keyULID`?
+Three constants in a row: `keyNone keyGenerator = iota`, then `keyUUIDv7`, then `keyULID`. What is `keyULID`?
 
 - [ ] 0
 - [ ] 3

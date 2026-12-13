@@ -109,7 +109,7 @@ d
 Leave out a side and it means "the start" or "the end". The last line is how you get the final item.
 
 ```quiz
-What is `letters[1:2]`?
+`letters` holds a, b, c and d. What is `letters[1:2]`?
 
 - [ ] `a` and `b`
 - [x] just `b`

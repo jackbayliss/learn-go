@@ -8,9 +8,10 @@ import (
 	"strings"
 )
 
-// Part is a group of lessons. Soon names the lessons that aren't written yet.
+// Part is a group of lessons. Win says what you can do after it, and Soon names the lessons that aren't written yet.
 type Part struct {
 	Title   string   `json:"title"`
+	Win     string   `json:"win"`
 	Lessons []Lesson `json:"lessons"`
 	Soon    []string `json:"soon"`
 }
@@ -35,6 +36,7 @@ func loadCourse(dir string) ([]Part, error) {
 
 	var outline []struct {
 		Title   string   `json:"title"`
+		Win     string   `json:"win"`
 		Lessons []string `json:"lessons"`
 		Soon    []string `json:"soon"`
 	}
@@ -44,7 +46,7 @@ func loadCourse(dir string) ([]Part, error) {
 
 	parts := make([]Part, 0, len(outline))
 	for _, entry := range outline {
-		part := Part{Title: entry.Title, Lessons: []Lesson{}, Soon: entry.Soon}
+		part := Part{Title: entry.Title, Win: entry.Win, Lessons: []Lesson{}, Soon: entry.Soon}
 		for _, slug := range entry.Lessons {
 			raw, err := os.ReadFile(filepath.Join(dir, slug+".md"))
 			if err != nil {

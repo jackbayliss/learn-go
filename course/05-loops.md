@@ -113,7 +113,7 @@ prints 1 15
 ```
 
 ```quiz
-With the same `names`, what does `for name := range names` put in `name`?
+`names` holds "Ann", "Bob" and "Cat". What does `for name := range names` put in `name`?
 
 - [x] 0, then 1, then 2
 - [ ] "Ann", then "Bob", then "Cat"
@@ -208,7 +208,17 @@ func main() {
 ```
 
 ```quiz
-Without running it again: which numbers does that print?
+Which numbers does this print?
+
+    for i := range 10 {
+        if i == 2 {
+            continue
+        }
+        if i == 5 {
+            break
+        }
+        fmt.Println(i)
+    }
 
 - [ ] 0, 1, 2, 3, 4
 - [x] 0, 1, 3, 4

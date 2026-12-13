@@ -12,7 +12,7 @@
   /* Saved progress */
 
   const KEY = "learn-go";
-  const blank = () => ({ version: 1, current: "", lessons: {}, words: [], fixed: [] });
+  const blank = () => ({ version: 1, current: "", lessons: {}, words: [], fixed: [], points: {}, run: 0, day: "", days: 0 });
   let saved = blank();
   try { saved = { ...blank(), ...JSON.parse(localStorage.getItem(KEY) ?? "{}") }; } catch {}
 
@@ -34,6 +34,7 @@
   };
   const state = (lesson) => (saved.lessons[lesson.slug] ??= { step: 0, code: lesson.starter, quiz: {}, hints: 0, done: false });
   let current;
+  const { win, miss, sheet } = fun({ el, saved: () => saved, save });
 
   /* Showing code */
 
@@ -203,7 +204,10 @@
 
     const result = await golang.run(code, lesson.test);
     if (lesson !== current) return box.replaceChildren();
-    if (result.error) return box.replaceChildren(...problems(result.error, jump));
+    if (result.error) {
+      miss("broken");
+      return box.replaceChildren(...problems(result.error, jump));
+    }
     if (lesson.scratch) return box.replaceChildren(el("pre", { textContent: result.output || "It ran, but printed nothing." }), ...outcome(result));
 
     const found = tests(result.output);
@@ -214,6 +218,7 @@
     });
     box.replaceChildren(...rows, ...(result.code ? outcome(result) : []));
     if (result.code === 0 && found.length && found.every((test) => test.passed)) finish(lesson, code, box);
+    else miss("broken");
     box.scrollTop = 0;
   });
 
@@ -233,11 +238,16 @@
 
   function finish(lesson, code, box) {
     const fresh = learn(lesson, code), next = lessons[lessons.indexOf(lesson) + 1];
+    const part = course.parts.find(({ lessons }) => lessons.includes(lesson));
+    const unaided = !state(lesson).done && state(lesson).hints === 0;
     state(lesson).done = true;
     save();
+    win(lesson.slug, (lesson.title.startsWith("Project") ? 60 : 30) + (unaided ? 10 : 0), "done");
     header();
 
     const won = el("div", { className: "won" }, el("p", { textContent: fresh.length ? `All passing! New keywords: ${fresh.join(", ")}.` : "All passing!" }));
+    if (unaided) won.append(el("p", { textContent: "No hints either. 10 bonus points." }));
+    if (!part.soon?.length && part.lessons.every(({ slug }) => saved.lessons[slug]?.done)) won.append(el("p", { textContent: `That's all of part ${part.title} ${part.win}` }));
     won.append(next ? el("button", { className: "go", textContent: `Next: ${next.title}`, onclick: () => open(next) }) : "That's every lesson written so far.");
     box.prepend(won);
   }
@@ -296,6 +306,7 @@
         const fresh = learn({ starter: code }, text);
         if (fresh.length) verdict.textContent = `Got it! New keywords: ${fresh.join(", ")}.`;
         attempt.done = true;
+        win(`${lesson.slug}/try${key}`, 10);
         save();
         header();
         label();
@@ -334,7 +345,14 @@
       });
       box.append(el("div", { innerHTML: marked.parse(`**${answers[key] === right ? "Yes!" : "Not quite."}** ${why}`) }));
     };
-    const buttons = choices.map((line, i) => el("button", { innerHTML: marked.parseInline(line.slice(6)), onclick: () => { answers[key] = i; save(); show(); answered(); } }));
+    const buttons = choices.map((line, i) => el("button", { innerHTML: marked.parseInline(line.slice(6)), onclick: () => {
+      answers[key] = i;
+      if (i === right) win(`${lesson.slug}/quiz${key}`, 5);
+      else miss();
+      save();
+      show();
+      answered();
+    } }));
     const box = el("div", { className: "quiz" }, el("div", { innerHTML: marked.parse(lines.slice(0, lines.findIndex(isChoice)).join("\n")) }), ...buttons);
     if (answers[key] !== undefined) show();
 
@@ -365,11 +383,11 @@
     return all.filter((step) => step.title || step.tokens.length);
   }
 
-  const { tap, guess, order, trace } = play({ el, paint, block, example, execute, state, save });
+  const { tap, guess, order, trace } = play({ el, paint, block, example, execute, state, save, win, miss });
 
   function render(lesson) {
     const article = $("#lesson"), all = steps(lesson), quizzes = [], progress = state(lesson);
-    let questions = 0, challenges = 0, guesses = 0, orders = 0, held = false;
+    let questions = 0, challenges = 0, guesses = 0, orders = 0, taps = 0, held = false;
 
     const draw = ({ title, tokens }) => {
       const section = el("section"), clues = [];
@@ -382,7 +400,7 @@
           if (type === "table") section.append(el("div", { className: "wrap", innerHTML: marked.parser([tokens[i]]) }));
           else if (type !== "code") section.insertAdjacentHTML("beforeend", marked.parser([tokens[i]]));
           else if (lang === "go run") section.append(example(text));
-          else if (lang === "tap") section.append(tap(text));
+          else if (lang === "tap") section.append(tap(text, taps++, lesson));
           else if (lang === "go order") section.append(order(text, tokens[++i].text, orders++, lesson));
           else if (lang === "go trace") section.append(trace(text, tokens[++i].text));
           else if (lang === "go guess") {
@@ -553,6 +571,7 @@
   for (const button of $$("#views button")) button.onclick = () => view(button.dataset.view);
   $("#menu").onclick = () => menu($("#lessons").hidden);
   $("#words").onclick = keywords;
+  $("#level").onclick = () => panel(...sheet(course.parts));
   $("#cheats").onclick = cheats;
   $("#backup").onclick = backup;
   $("#run").onclick = run;

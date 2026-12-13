@@ -80,7 +80,7 @@ told to stop
 Look at the order. It makes one, uses one, makes one, uses one. It never makes 3, 2 or 1.
 
 ```quiz
-Why does the code check `if !yield(i) { return }`?
+Why does an iterator check `if !yield(i) { return }`?
 
 - [ ] To skip empty values
 - [x] Because `false` means the loop has stopped, for example with `break`

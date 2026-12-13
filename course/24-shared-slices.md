@@ -180,7 +180,7 @@ func (rt *Router) Middleware(middleware ...web.Middleware) *Router {
 ```
 
 ```quiz
-Why `slices.Concat` there, and not `append(rt.scope.middleware, middleware...)`?
+`Router.Middleware` joins two slices with `slices.Concat`. Why not use `append(rt.scope.middleware, middleware...)`?
 
 - [ ] It's faster
 - [x] With append, two groups made from one router could overwrite each other's middleware

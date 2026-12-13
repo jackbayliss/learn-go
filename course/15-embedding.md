@@ -180,7 +180,7 @@ type Route struct {
 And every `Route` embeds a `scope`, which holds the settings from its group.
 
 ```quiz
-`scope` has a field called `precognitive`. Given the `Route` above, what does `route.precognitive = true` change?
+`Route` embeds `scope`, and `scope` has a field called `precognitive`. What does `route.precognitive = true` change?
 
 - [ ] A field you can't see, declared somewhere else on `Route`
 - [x] The `precognitive` field of the `scope` inside the route

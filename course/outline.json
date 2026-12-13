@@ -1,33 +1,40 @@
 [
   {
     "title": "1. The basics",
+    "win": "You can read most of a Go file.",
     "lessons": ["01-hello", "02-variables", "03-functions", "04-if-and-switch", "05-loops", "06-slices", "07-maps", "08-strings", "09-project-router"]
   },
   {
     "title": "2. Go's version of classes",
+    "win": "You can read go-framework's router.",
     "lessons": ["10-structs", "11-methods", "12-pointers", "13-constructors", "14-packages", "15-embedding", "16-interfaces", "17-any", "18-project-precognitive"]
   },
   {
     "title": "3. Writing it the Go way",
+    "win": "You know the whole language.",
     "lessons": ["19-errors", "20-wrapping-errors", "21-defer", "22-own-types", "23-functions-as-values", "24-shared-slices", "25-generics", "26-generic-types", "27-iterators", "28-json", "29-testing", "30-the-rest", "31-project-env"]
   },
   {
     "title": "4. Doing things at once",
+    "win": "You can do many things at once, safely.",
     "lessons": [],
     "soon": ["Goroutines", "Channels", "Select and timeouts", "Mutexes", "Context", "Project: a job queue"]
   },
   {
     "title": "5. Build a simple app",
+    "win": "You can write your own app from an empty folder.",
     "lessons": [],
     "soon": ["Go on your own computer", "HTTP handlers", "Plan a to-do list app", "Tasks over HTTP", "Saving tasks", "Write it again from empty"]
   },
   {
     "title": "6. Build a small go-framework",
+    "win": "You've built the heart of a web framework.",
     "lessons": [],
     "soon": ["Request, Response and Handler", "Middleware", "The full router", "Fail", "Live validation", "Query builder"]
   },
   {
     "title": "7. Read the real thing",
+    "win": "You can contribute to go-framework.",
     "lessons": [],
     "soon": ["Follow a request through go-framework"]
   }

@@ -1,7 +1,7 @@
 "use strict";
 // The hands-on pieces of a lesson. Each takes the text of its block and gives
 // back something to put on the page.
-const play = ({ el, paint, block, example, execute, state, save }) => {
+const play = ({ el, paint, block, example, execute, state, save, win, miss }) => {
   const tidy = (text) => text.trim().replace(/[ \t]+$/gm, "");
   // The first lines are the same in every program, so leave them out when
   // you're only reading.
@@ -10,7 +10,7 @@ const play = ({ el, paint, block, example, execute, state, save }) => {
 
   // tap is a line of code in pieces. Tap one to see what it means, then answer
   // questions by tapping the right one.
-  function tap(text) {
+  function tap(text, key, lesson) {
     const [code, notes, asks = ""] = text.split("\n---\n");
     const pairs = (lines) => lines.split("\n").filter(Boolean).map((line) => line.split(" => "));
     const questions = pairs(asks), found = new Set();
@@ -20,6 +20,7 @@ const play = ({ el, paint, block, example, execute, state, save }) => {
     const ask = (before = "") => {
       const question = questions[++asked];
       words.innerHTML = before + (question ? `<b>${inline(question[0])}</b>` : questions.length ? "<b>That's all of them. You can read this line.</b>" : "<b>That's the whole line.</b>");
+      if (!question) win(`${lesson.slug}/tap${key}`, 5);
       count.textContent = question ? `Tap the answer. Question ${asked + 1} of ${questions.length}.` : "";
     };
     const pieces = pairs(notes).map(([piece, meaning]) => {
@@ -33,7 +34,7 @@ const play = ({ el, paint, block, example, execute, state, save }) => {
           const right = questions[asked][1] === piece;
           button.classList.add(right ? "yes" : "no");
           if (right) ask("Yes! ");
-          else words.innerHTML = `Not that one: ${inline(meaning)}<br><b>${inline(questions[asked][0])}</b>`;
+          else words.innerHTML = `Not that one. You tapped: ${inline(meaning)}<br><b>${inline(questions[asked][0])}</b>`;
           return;
         }
         words.innerHTML = inline(meaning);
@@ -65,7 +66,14 @@ const play = ({ el, paint, block, example, execute, state, save }) => {
     }
 
     const lines = want.split("\n").length, input = el("textarea", { rows: Math.max(lines, 2), spellcheck: false, ariaLabel: "What will it print?", placeholder: "Type what you think it prints" });
-    const answer = (text) => { guesses[key] = text; save(); show(); answered(); };
+    const answer = (text) => {
+      guesses[key] = text;
+      if (tidy(text) === tidy(want)) win(`${lesson.slug}/guess${key}`, 10);
+      else if (text) miss();
+      save();
+      show();
+      answered();
+    };
     const check = el("button", { className: "go", textContent: "Check my guess", onclick: () => (input.value.trim() ? answer(input.value) : input.focus()) });
     box.append(
       el("b", { textContent: "What will this print?" }), block(body(code), "go"), input,
@@ -106,7 +114,12 @@ const play = ({ el, paint, block, example, execute, state, save }) => {
       const right = !result.error && tidy(result.output) === tidy(want);
       verdict.textContent = right ? "Got it!" : "Not yet. Move some lines and try again.";
       verdict.classList.toggle("right", right);
-      if (right) { done[key] = true; save(); label(); }
+      if (right) {
+        done[key] = true;
+        win(`${lesson.slug}/order${key}`, 10);
+        save();
+        label();
+      } else miss("broken");
     } });
     label();
     draw();
