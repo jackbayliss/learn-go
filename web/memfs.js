@@ -35,7 +35,7 @@
       if (this.dirs.has(p)) { const fd = this.next++; this.fds.set(fd, { path: p, pos: 0 }); return fd; }
       let f = this.files.get(p);
       if (f && flags & C.O_CREAT && flags & C.O_EXCL) throw err("EEXIST");
-      if (!f) { if (!(flags & C.O_CREAT)) throw err("ENOENT"); f = { data: new Uint8Array(0), size: 0 }; this.files.set(p, f); }
+      if (!f) { if (!(flags & C.O_CREAT) || !this.dirs.has(p.slice(0, p.lastIndexOf("/")) || "/")) throw err("ENOENT"); f = { data: new Uint8Array(0), size: 0 }; this.files.set(p, f); }
       if (flags & C.O_TRUNC) { f.data = new Uint8Array(0); f.size = 0; }
       const fd = this.next++; this.fds.set(fd, { path: p, f, pos: 0, append: !!(flags & C.O_APPEND) }); return fd;
     },
