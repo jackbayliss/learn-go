@@ -21,19 +21,17 @@
   },
   {
     "title": "5. Build a simple app",
-    "win": "You can write your own app from an empty folder.",
-    "lessons": ["38-your-computer", "39-http", "40-project-store", "41-project-api", "42-project-saving", "43-project-from-empty"]
+    "win": "You can write your own app from an empty file.",
+    "lessons": ["38-a-real-program", "39-http", "40-project-store", "41-project-api", "42-project-saving", "43-project-from-empty"]
   },
   {
     "title": "6. Build a small go-framework",
     "win": "You've built the heart of a web framework.",
-    "lessons": [],
-    "soon": ["Request, Response and Handler", "Middleware", "The full router", "Fail", "Live validation", "Query builder"]
+    "lessons": ["44-handler", "45-middleware", "46-router", "47-fail", "48-live-validation", "49-query-builder"]
   },
   {
-    "title": "7. Read the real thing",
+    "title": "7. The real thing",
     "win": "You can contribute to go-framework.",
-    "lessons": [],
-    "soon": ["Follow a request through go-framework"]
+    "lessons": ["50-follow-a-request", "51-project-real-app"]
   }
 ]

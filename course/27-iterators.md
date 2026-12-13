@@ -251,6 +251,7 @@ func TestNaturals(t *testing.T) {
 	if want := []int{1, 2, 3, 4}; !slices.Equal(got, want) {
 		t.Errorf("Naturals gave %v before stopping at 4, but it should give %v", got, want)
 	}
+	t.Logf("Naturals() gave %v, then was told to stop", got)
 }
 
 func TestTake(t *testing.T) {
@@ -295,6 +296,7 @@ func TestChunk(t *testing.T) {
 	if want := [][]int{{1, 2}, {3, 4}, {5}}; !slices.EqualFunc(got, want, slices.Equal[[]int]) {
 		t.Errorf("Chunk gave %v, but it should give %v", got, want)
 	}
+	t.Logf("Chunk([]int{1, 2, 3, 4, 5}, 2) gave %v", got)
 }
 
 func TestChunkStopsEarly(t *testing.T) {

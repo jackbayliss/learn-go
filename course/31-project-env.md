@@ -13,7 +13,7 @@ APP_DEBUG=true
 ```go
 env, err := Parse(text)
 
-name, err := env.String("APP_NAME", "Laravel")
+name := env.String("APP_NAME", "Laravel")
 port, err := env.Value("APP_PORT", 80, strconv.Atoi)
 debug, err := env.Value("APP_DEBUG", false, strconv.ParseBool)
 ```

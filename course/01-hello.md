@@ -1,6 +1,8 @@
 # Hello, Go
 
-This is a whole Go program. Press **Run**.
+You know PHP, and this is Go. There's nothing to install.
+
+Here is a whole program. Press **Run**.
 
 ```go run
 package main

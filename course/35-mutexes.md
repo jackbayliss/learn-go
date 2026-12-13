@@ -254,7 +254,7 @@ There are relatives you'll come across:
 - `sync.Once` runs something a single time, however many ask.
 - `sync/atomic` does simple counting without a lock.
 
-Races are hard to see by reading, so Go can look for you. On your own computer, `go test -race` watches while your tests run, and points at both lines.
+Races are hard to see by reading, so Go can look for you. Projects run their tests with `go test -race`, which watches for two goroutines touching the same thing and points at both lines.
 
 ```quiz
 Which of these needs a mutex?

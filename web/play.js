@@ -1,18 +1,19 @@
 "use strict";
 // The hands-on pieces of a lesson. Each takes the text of its block and gives
 // back something to put on the page.
-const play = ({ el, paint, block, example, execute, state, save, win, miss }) => {
+const play = ({ el, paint, block, example, execute, state, save, win, miss, shuffle }) => {
   const tidy = (text) => text.trim().replace(/[ \t]+$/gm, "");
   // The first lines are the same in every program, so leave them out when
   // you're only reading.
   const body = (code) => code.replace(/^package main\n\n(?:import (?:"[^"]+"|\([^)]*\))\n\n)?/, "");
   const inline = (text) => marked.parseInline(text);
 
+  const pairs = (lines) => lines.split("\n").filter(Boolean).map((line) => line.split(" => "));
+
   // tap is a line of code in pieces. Tap one to see what it means, then answer
   // questions by tapping the right one.
   function tap(text, key, lesson) {
     const [code, notes, asks = ""] = text.split("\n---\n");
-    const pairs = (lines) => lines.split("\n").filter(Boolean).map((line) => line.split(" => "));
     const questions = pairs(asks), found = new Set();
     const line = el("pre", { className: "pieces" }), words = el("p", { className: "meaning", ariaLive: "polite" }), count = el("p", { className: "count" });
     let at = 0, asked = -1;
@@ -50,6 +51,16 @@ const play = ({ el, paint, block, example, execute, state, save, win, miss }) =>
     return el("div", { className: "play-box" }, line, words, count);
   }
 
+  // recall turns a tap's questions into quizzes, to ask again later.
+  function recall(text) {
+    const [code, notes, asks = ""] = text.split("\n---\n"), pieces = pairs(notes);
+    return pairs(asks).map(([question, answer]) => {
+      const others = shuffle([...new Set(pieces.map(([piece]) => piece))].filter((piece) => piece !== answer)).slice(0, 2);
+      const choice = (piece) => `- [${piece === answer ? "x" : " "}] \`${piece}\``;
+      return [question, "", "```go", code, "```", "", ...[answer, ...others].map(choice), `> ${pieces.find(([piece]) => piece === answer)[1]}`].join("\n");
+    });
+  }
+
   // guess asks what a program prints before letting you run it. The rest of
   // the step waits for your answer.
   function guess(code, want, key, lesson, answered) {
@@ -65,7 +76,7 @@ const play = ({ el, paint, block, example, execute, state, save, win, miss }) =>
       return { box, waiting: false };
     }
 
-    const lines = want.split("\n").length, input = el("textarea", { rows: Math.max(lines, 2), spellcheck: false, ariaLabel: "What will it print?", placeholder: "Type what you think it prints" });
+    const lines = want.split("\n").length, input = el("textarea", { rows: Math.max(lines, 2), spellcheck: false, autocapitalize: "off", ariaLabel: "What will it print?", placeholder: "Type what you think it prints" });
     const answer = (text) => {
       guesses[key] = text;
       if (tidy(text) === tidy(want)) win(`${lesson.slug}/guess${key}`, 10);
@@ -167,5 +178,5 @@ const play = ({ el, paint, block, example, execute, state, save, win, miss }) =>
     return el("div", { className: "play-box trace" }, el("b", { textContent: "Step through it" }), el("div", { className: "stage" }, el("pre", { className: "rows" }, ...rows), el("div", {}, memory, prints)), words, el("div", { className: "row" }, back, next, count));
   }
 
-  return { tap, guess, order, trace };
+  return { tap, recall, guess, order, trace };
 };

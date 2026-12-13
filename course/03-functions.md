@@ -173,7 +173,7 @@ func main() {
 
 ## Spot it in go-framework
 
-This is real code from `routing/table.go`:
+[go-framework](https://github.com/laravel/go-framework) is Laravel, written in Go. By the end you'll be able to read it, so most lessons show you a piece. This one is from `routing/table.go`:
 
 ```go
 func (rt *Router) Lookup(name string) (urls.NamedRoute, bool) {

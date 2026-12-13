@@ -31,7 +31,7 @@ func (e Email) Send(message string) string {
 
 `Email` has a `Send` method with the right shape, so it **is** a `Sender`. Nothing declares it. Go checks when you use it.
 
-This is why you couldn't find "the Precognitive interface". In Go code, the link between a type and an interface is never written down.
+So don't go looking for the line that links a type to its interface. In Go it's never written down.
 
 ## Using one
 

@@ -1,28 +1,31 @@
-# Go on your own computer
+# A real program
 
-Everything so far ran in your browser. Real projects live in a folder, so here's how that works. There's only one tool to learn, called `go`.
+So far you've written functions, and something else has run them. This lesson is about the program around them: what starts it, what it's given, and where its output goes.
+
+In PHP you need a web server, PHP itself and a `vendor` folder. Go turns your whole app into **one file**. Copy that file to a server and start it, and that's the deploy.
+
+You don't need any tools for this, because this page has the real ones built in. But you'll see their names everywhere, so here's what they match:
 
 | In PHP | In Go |
 | --- | --- |
-| `composer init` | `go mod init example.com/todo` |
-| `composer require x/y` | `go get github.com/x/y` |
-| `php artisan serve` | `go run .` |
-| `vendor/bin/pest` | `go test ./...` |
-| `vendor/bin/pint` | `gofmt -w .` |
-| Nothing | `go build` |
+| `composer.json` | `go.mod` |
+| `composer require x/y` | `go get x/y` |
+| `vendor/bin/pest` | `go test` |
+| `vendor/bin/pint` | `gofmt` |
+| Nothing | `go build`, which makes the one file |
 
-The last one is special. It makes **one file** that holds your whole app. Copy it to a server and run it. The server doesn't need Go, a web server or a `vendor` folder.
+**Run tests** on this page does what `go test` does, and **Tidy** is `gofmt`.
 
 ```quiz
-What does a server need before it can run a program you made with `go build`?
+What does a server need before it can run a program made with `go build`?
 
-- [ ] Go, the same version as yours
-- [ ] Go, and your dependencies
+- [ ] Go, the same version as the one that built it
+- [ ] Go, and the program's dependencies
 - [x] Nothing but the file
-> It's all in there. You can even build for Linux from Windows, with `GOOS=linux go build`.
+> It's all in there: your code, everything it imports, and the parts of Go that run it.
 ```
 
-## A project
+## What a project looks like
 
 ```
 todo/
@@ -59,7 +62,7 @@ func main() {
 }
 ```
 
-The browser doesn't pass any, so you get the usage line. On your own computer, `go run . Gizmo` would say hello.
+Nobody typed a name, so you get the usage line. Pretend somebody did: put `os.Args = append(os.Args, "Gizmo")` on the first line of `main`, and run it again.
 
 For options like `--port=8000`, there's a package called `flag`.
 

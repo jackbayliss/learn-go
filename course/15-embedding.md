@@ -185,7 +185,7 @@ And every `Route` embeds a `scope`, which holds the settings from its group.
 - [ ] A field you can't see, declared somewhere else on `Route`
 - [x] The `precognitive` field of the `scope` inside the route
 - [ ] Nothing, because `scope` is private
-> It's short for `route.scope.precognitive`. That one line confused you at the start, and now it doesn't.
+> It's short for `route.scope.precognitive`. It looks like a field that was never declared, until you spot the embedded `scope`.
 ```
 
 ## Your turn

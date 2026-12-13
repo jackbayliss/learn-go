@@ -152,7 +152,7 @@ The rule is "orders over £100 get 10% off". Which two prices tell you the most?
 
 ## Your turn: catch the bugs
 
-This one's backwards. You write the **test**, and I run it against several versions of a function. One is right, and the rest each have a bug.
+This one's backwards. You write the **test**, and it gets run against several versions of a function. One is right, and the rest each have a bug.
 
 The function is `discount(price int) int`, and the rules are:
 
@@ -186,27 +186,40 @@ func Check(t testing.TB, discount func(price int) int) {
 ```go test
 package exercise
 
-import "testing"
+import (
+	"fmt"
+	"strings"
+	"testing"
+)
 
-// recorder stands in for a real *testing.T and remembers whether the test
-// failed. Embedding testing.TB gives it every other method.
+// recorder stands in for a real *testing.T. It remembers whether the test
+// failed, and what it said. Embedding testing.TB gives it every other method.
 type recorder struct {
 	testing.TB
 	failed bool
+	said   string
 }
 
-func (r *recorder) Helper()               {}
-func (r *recorder) Log(...any)            {}
-func (r *recorder) Logf(string, ...any)   {}
-func (r *recorder) Error(...any)          { r.failed = true }
-func (r *recorder) Errorf(string, ...any) { r.failed = true }
-func (r *recorder) Fail()                 { r.failed = true }
-func (r *recorder) Fatal(...any)          { r.failed = true; panic(r) }
-func (r *recorder) Fatalf(string, ...any) { r.failed = true; panic(r) }
-func (r *recorder) FailNow()              { r.failed = true; panic(r) }
+func (r *recorder) Helper()             {}
+func (r *recorder) Log(...any)          {}
+func (r *recorder) Logf(string, ...any) {}
+func (r *recorder) Fail()               { r.failed = true }
+func (r *recorder) FailNow()            { r.failed = true; panic(r) }
+func (r *recorder) Error(args ...any)   { r.said += fmt.Sprintln(args...); r.Fail() }
+func (r *recorder) Fatal(args ...any)   { r.said += fmt.Sprintln(args...); r.FailNow() }
 
-// fails reports whether Check fails for discount.
-func fails(t *testing.T, discount func(int) int) bool {
+func (r *recorder) Errorf(format string, args ...any) {
+	r.said += fmt.Sprintf(format, args...) + "\n"
+	r.Fail()
+}
+
+func (r *recorder) Fatalf(format string, args ...any) {
+	r.said += fmt.Sprintf(format, args...) + "\n"
+	r.FailNow()
+}
+
+// try runs Check on discount.
+func try(t *testing.T, discount func(int) int) *recorder {
 	r := &recorder{TB: t}
 	func() {
 		defer func() {
@@ -217,7 +230,7 @@ func fails(t *testing.T, discount func(int) int) bool {
 		Check(r, discount)
 	}()
 
-	return r.failed
+	return r
 }
 
 func right(price int) int {
@@ -232,17 +245,19 @@ func right(price int) int {
 }
 
 func TestPassesTheRightVersion(t *testing.T) {
-	if fails(t, right) {
-		t.Error("your Check failed the correct function. Are all your wanted values right?")
+	if r := try(t, right); r.failed {
+		t.Errorf("your Check failed the correct function. Are all your wanted values right? It said:\n%s", r.said)
 	}
 }
 
 func catches(t *testing.T, bug string, discount func(int) int) {
 	t.Helper()
 
-	if !fails(t, discount) {
-		t.Errorf("your Check passed a broken version: %s", bug)
+	r := try(t, discount)
+	if !r.failed {
+		t.Fatalf("your Check passed a broken version: %s", bug)
 	}
+	t.Logf("The bug: %s\nYour Check said: %s", bug, strings.TrimSpace(r.said))
 }
 
 func TestCatchesTheWrongEdge(t *testing.T) {

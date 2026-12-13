@@ -19,7 +19,7 @@
 * { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }
 html, body { height: 100%; }
-body { margin: 0; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); font: 17px/1.6 system-ui, "Segoe UI", sans-serif; }
+body { height: 100dvh; margin: 0; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); font: 17px/1.6 system-ui, "Segoe UI", sans-serif; }
 
 button { font: 600 15px/1.2 system-ui, "Segoe UI", sans-serif; color: inherit; background: none; border: 1.5px solid var(--line); border-radius: 8px; padding: 10px 14px; min-height: 40px; cursor: pointer; }
 button:hover { border-color: var(--go); }
@@ -43,6 +43,7 @@ nav button { display: flex; gap: 10px; width: 100%; text-align: left; border: 0;
 nav button:hover { background: var(--pick); }
 nav button[aria-current] { background: var(--go); color: var(--deep); }
 nav i { font-style: normal; font-weight: 700; width: 18px; flex: none; }
+.extras { display: none; }
 nav p { margin: 0; padding: 4px 10px 4px 42px; color: var(--soft); font-size: 15px; }
 
 /* The lesson */
@@ -66,6 +67,7 @@ td, th { text-align: left; vertical-align: top; padding: 7px 10px 7px 0; border-
 .wrap { overflow-x: auto; }
 td code { white-space: nowrap; }
 #panel td { overflow-wrap: anywhere; }
+.cheats code { white-space: normal; }
 
 .example { margin: 16px 0; border: 1.5px solid var(--go); border-radius: 10px; overflow: hidden; }
 .example .CodeMirror { height: auto; }
@@ -75,7 +77,7 @@ td code { white-space: nowrap; }
 
 .quiz { margin: 20px 0; padding: 16px 18px; border-radius: 12px; background: light-dark(#fff8cc, #37320f); }
 .quiz p:first-child { margin-top: 0; font-weight: 600; }
-.quiz pre { margin: 8px 0; background: light-dark(#fffdf0, #25220c); }
+.quiz pre { margin: 8px 0; white-space: pre-wrap; background: light-dark(#fffdf0, #25220c); }
 .quiz button { display: block; width: 100%; margin: 8px 0; text-align: left; font-weight: 500; background: var(--bg); }
 .quiz .yes, .quiz .no { opacity: 1; }
 .quiz .yes { border-color: var(--good); color: var(--good); }
@@ -88,10 +90,10 @@ td code { white-space: nowrap; }
 .verdict.right { color: var(--good); }
 .verdict:empty { display: none; }
 .warmup { margin: 18px 0; }
-.warmup summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+.warmup summary { font-weight: 600; padding: 6px 0; }
 
 /* The gopher, points and confetti */
-#buddy { position: relative; display: flex; }
+#buddy { position: relative; display: flex; flex: none; }
 #gopher { padding: 0; min-height: 0; border: 0; line-height: 0; }
 #gopher svg { transform-origin: bottom; }
 #gopher .pupils { transition: transform .2s; }
@@ -145,6 +147,11 @@ td code { white-space: nowrap; }
 .prints { margin-top: 8px; color: var(--soft); }
 .hint { margin: 10px 0; padding: 2px 16px; background: var(--side); border-radius: 10px; }
 .next { margin-top: 30px; }
+.write { display: none; }
+
+/* Keys that phones hide */
+#keys { position: fixed; z-index: 40; left: 0; right: 0; display: flex; gap: 6px; padding: 6px 8px; overflow-x: auto; background: var(--side); border-top: 1px solid var(--line); scrollbar-width: none; }
+#keys button { flex: none; min-width: 42px; padding: 8px 10px; font: 600 17px/1.2 var(--mono); background: var(--bg); }
 
 /* The editor */
 #ide { display: flex; flex-direction: column; border-left: 1px solid var(--line); background: var(--code); }
@@ -168,6 +175,9 @@ kbd { margin-left: auto; font: 13px var(--mono); color: var(--soft); }
 .problem p { margin: 7px 0 0; }
 .won { padding: 16px 18px; border-radius: 12px; background: light-dark(#dcf7e6, #173524); }
 .won p { margin: 0 0 12px; font-weight: 600; }
+.won details { margin-top: 12px; }
+summary { cursor: pointer; }
+.won pre { background: var(--bg); }
 progress { width: 100%; accent-color: var(--go); }
 
 .CodeMirror { font: 15px/1.6 var(--mono); background: var(--code); color: var(--ink); }
@@ -197,12 +207,27 @@ textarea { width: 100%; height: 130px; padding: 10px; font: 14px var(--mono); co
   main { grid-template-columns: minmax(0, 1fr); }
   main[data-view=read] #ide, main[data-view=code] article { display: none; }
   #ide { border: 0; }
+  .write { display: block; }
 }
-@media (max-width: 520px) {
-  header { gap: 6px; padding: 8px 10px; overflow-x: auto; }
-  header button { flex: none; padding: 8px 10px; font-size: 14px; }
-  h1, #meter, kbd { display: none; }
-  #says { right: auto; left: 0; border-radius: 0 12px 12px 12px; }
+@media (max-width: 700px) {
+  header { gap: 10px; padding: 8px 12px; }
+  header button { flex: none; padding: 8px 12px; }
+  h1, kbd, #cheats, #words, #backup { display: none; }
+  #meter { max-width: none; }
+  #says { max-width: min(260px, 56vw); }
+  #views { padding: 8px 12px; }
+  nav { width: 100%; border: 0; }
+  .extras { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+  .extras button { flex: 1; width: auto; justify-content: center; border: 1.5px solid var(--line); background: var(--bg); font-weight: 600; white-space: nowrap; }
+  article { padding: 22px 18px 60px; }
   article h2 { font-size: 30px; }
+  td code { white-space: normal; }
+  dialog { padding: 18px; }
+  .cheats tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .cheats td { display: flex; gap: 8px; align-items: baseline; padding: 2px 0; border: 0; }
+  .cheats td:not(:only-child)::before { content: "PHP"; flex: none; width: 34px; font-size: 13px; color: var(--soft); }
+  .cheats td + td::before { content: "Go" !important; }
+  /* iPhones zoom in on anything you type in that's smaller than this. */
+  .CodeMirror, textarea { font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

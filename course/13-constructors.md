@@ -78,7 +78,7 @@ func main() {
 > It needs `(a *Account)`. Go won't warn you, so this is a classic bug.
 ```
 
-The rule most Go code follows: if **any** method needs the `*`, use it on all of them. In go-framework, about 3,400 methods have a pointer receiver and fewer than 500 don't.
+The rule most Go code follows: if **any** method needs the `*`, use it on all of them. In go-framework, about 3,500 methods have a pointer receiver and 800 don't.
 
 ## When you need a constructor
 
@@ -115,7 +115,7 @@ Change `NewCart()` to `&Cart{}` in `main` and run it, to see what the constructo
 
 ## Chaining
 
-You love `response()->status(201)->header(...)`. Go does it the same way: each method returns the thing it was called on.
+In Laravel you write `response()->json($post)->header(...)`. Go chains the same way: each method returns the thing it was called on.
 
 Make `Where` return the query, so the chain works. You need to change its first line and add a `return`.
 

@@ -132,7 +132,7 @@ func main() {
 
 ## Spot it in go-framework
 
-You met `Router` at the very start of all this:
+You saw `(rt *Router)` in the functions lesson. This is what a `Router` is:
 
 ```go
 type Router struct {

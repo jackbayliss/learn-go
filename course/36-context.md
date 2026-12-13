@@ -1,6 +1,6 @@
 # Context
 
-`ctx context.Context` is the first argument of a huge number of functions in go-framework. It's on about 2,000 lines. Here's what it's for.
+`ctx context.Context` is the first argument of a huge number of functions in go-framework. It's on about 1,800 lines. Here's what it's for.
 
 Someone opens a slow report, gets bored and closes the tab. Your server should stop working on it. A **context** carries that message: "stop, nobody needs this any more".
 

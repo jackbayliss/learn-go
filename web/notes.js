@@ -62,6 +62,11 @@ const ERRORS = [
   [/syntax error|expected /, "Go couldn't read this line. Look for a missing bracket, comma or quote, here or on the line above."],
 ];
 
+// The tests can't find something that the exercise asks for.
+const MISSING = [
+  [/undefined: (\w+)/, "The tests use <code>$1</code>, but your code doesn't have it yet. Write it, or check its spelling and capitals."],
+];
+
 // The same, for programs that compile and then crash.
 const CRASHES = [
   [/index out of range \[(-?\d+)\] with length (\d+)/, "You asked for position $1, but the length is $2. Positions start at 0."],

@@ -168,7 +168,7 @@ func main() {
 
 ## Spot it in go-framework
 
-This is `Router.Middleware`, from the file you pasted:
+This is `Router.Middleware`, from `routing/router.go`:
 
 ```go
 func (rt *Router) Middleware(middleware ...web.Middleware) *Router {

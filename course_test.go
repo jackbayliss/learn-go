@@ -40,12 +40,19 @@ func lessons(t *testing.T) []Lesson {
 	return all
 }
 
-// module writes files into a new Go module and returns its directory.
+// module writes files into a new Go module, which can import go-framework, and
+// returns its directory.
 func module(t *testing.T, files map[string]string) string {
 	t.Helper()
 
 	dir := t.TempDir()
-	files["go.mod"] = "module check\n\ngo 1.27\n"
+	for _, name := range []string{"go.mod", "go.sum"} {
+		raw, err := os.ReadFile(filepath.Join("framework", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		files[name] = strings.Replace(string(raw), "module framework", "module check", 1)
+	}
 	for name, content := range files {
 		path := filepath.Join(dir, name)
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
@@ -103,6 +110,41 @@ func TestSolutionsPassAndStartersFail(t *testing.T) {
 		if passed, ran := started[lesson.Slug]; !ran || passed {
 			t.Errorf("%s: the starter should fail its tests, but ran=%t passed=%t", lesson.Slug, ran, passed)
 		}
+	}
+}
+
+func TestPassingTestsShowWhatCameBack(t *testing.T) {
+	shower, err := newShower("show")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	files := map[string]string{}
+	for _, lesson := range lessons(t) {
+		changed, err := shower.show(lesson)
+		if err != nil {
+			t.Fatalf("%s: %v", lesson.Slug, err)
+		}
+		if strings.Count(changed, "\n") != strings.Count(lesson.Test, "\n") {
+			t.Errorf("%s: the line numbers changed", lesson.Slug)
+		}
+		files[lesson.Slug+"/exercise.go"] = lesson.Solution
+		files[lesson.Slug+"/exercise_test.go"] = changed
+		files[lesson.Slug+"/calls_test.go"] = shower.helpers["calls"]
+		if strings.Contains(changed, "_serve(") {
+			files[lesson.Slug+"/served_test.go"] = shower.helpers["served"]
+		}
+	}
+
+	dir := module(t, files)
+	for _, lesson := range lessons(t) {
+		cmd := exec.Command("go", "test", "-vet=off", "-v", "./"+lesson.Slug)
+		cmd.Dir = dir
+		output, err := cmd.CombinedOutput()
+		if err != nil || !strings.Contains(string(output), "⇒ ") && !strings.Contains(string(output), "exercise_test.go:") {
+			t.Errorf("%s: its tests should pass and show something: %v", lesson.Slug, err)
+		}
+		t.Logf("%s\n%s", lesson.Slug, output)
 	}
 }
 
@@ -248,7 +290,12 @@ func TestCodeIsFormatted(t *testing.T) {
 		}
 	}
 
-	cmd := exec.Command("gofmt", "-l", ".")
+	// The gofmt that comes with this Go, as an older one can't read new syntax.
+	root, err := goCommand(".", nil, "env", "GOROOT")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(filepath.Join(root, "bin", "gofmt"), "-l", ".")
 	cmd.Dir = module(t, files)
 	output, err := cmd.CombinedOutput()
 	if err != nil || len(output) > 0 {

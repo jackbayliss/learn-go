@@ -1,8 +1,8 @@
-# Project: the code that confused you
+# Project: one name, two methods
 
-This is where it started. You pasted `routing/router.go` and asked why there were two `Precognitive` methods.
+Open `routing/router.go` in go-framework and you'll find `Precognitive` declared twice. In PHP that would be an error.
 
-Now you're going to write them both.
+It's one of the first things that puzzles people about the framework. You're going to write them both.
 
 ```go
 // for one route

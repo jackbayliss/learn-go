@@ -131,14 +131,17 @@ In `if n := len(word); n > 10 {`, what decides whether the block runs?
 > Before the semicolon is setup. After it is the question.
 ```
 
-Now you write one. Look up `"tea"` with `price`, and print its price only if it's there. Use the one-line `if` with a semicolon.
+Now you write one. `find` gives back two things: the price, and whether the shop sells it. Finish `show`, so it prints the price if there is one, and says so if there isn't.
+
+Use the one-line `if` with a semicolon. The yes-or-no value is nearly always called `ok` in Go, so call yours that.
 
 ```go try
 package main
 
 import "fmt"
 
-func price(item string) (int, bool) {
+// find gives an item's price, and whether the shop sells it.
+func find(item string) (int, bool) {
 	if item == "tea" {
 		return 3, true
 	}
@@ -146,13 +149,19 @@ func price(item string) (int, bool) {
 	return 0, false
 }
 
-func main() {
+func show(item string) {
 	// Your if goes here.
+}
+
+func main() {
+	show("tea")
+	show("cake")
 }
 ```
 
 ```want
-Tea costs 3
+tea costs 3
+no cake today
 ```
 
 ```go answer
@@ -160,7 +169,8 @@ package main
 
 import "fmt"
 
-func price(item string) (int, bool) {
+// find gives an item's price, and whether the shop sells it.
+func find(item string) (int, bool) {
 	if item == "tea" {
 		return 3, true
 	}
@@ -168,10 +178,17 @@ func price(item string) (int, bool) {
 	return 0, false
 }
 
-func main() {
-	if cost, ok := price("tea"); ok {
-		fmt.Println("Tea costs", cost)
+func show(item string) {
+	if cost, ok := find(item); ok {
+		fmt.Println(item, "costs", cost)
+	} else {
+		fmt.Println("no", item, "today")
 	}
+}
+
+func main() {
+	show("tea")
+	show("cake")
 }
 ```
 

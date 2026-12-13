@@ -222,6 +222,7 @@ func TestLevelsPrintTheirNames(t *testing.T) {
 		if got := fmt.Sprint(level); got != want {
 			t.Errorf("level %d printed as %q, but it should be %q", int(level), got, want)
 		}
+		t.Logf("Level(%d) prints as %s", int(level), level)
 	}
 }
 

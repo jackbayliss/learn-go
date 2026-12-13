@@ -47,8 +47,9 @@ const golang = (() => {
 
   // run returns { error } when the code doesn't compile, or else its
   // { output, code }, with { stopped } saying why when it had to be stopped.
-  async function run(code, test) {
-    const built = await call(compiler, { action: "build", code, test });
+  // Helpers are more files to build along with the test.
+  async function run(code, test, helpers = []) {
+    const built = await call(compiler, { action: "build", code, test, helpers });
     if (built.error) return built;
 
     let output = "", stop;

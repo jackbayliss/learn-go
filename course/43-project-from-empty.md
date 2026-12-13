@@ -47,40 +47,22 @@ Nobody writes an app from top to bottom. Try this order, and run the tests after
 
 If you get stuck, the trick is to write down in one sentence what the next line should do. Then write that line.
 
-## Run it for real
+## What starts it
 
-When it passes, put it on your own computer. You need Go from [go.dev/dl](https://go.dev/dl). Then, in a terminal:
-
-```
-mkdir todo
-cd todo
-go mod init example.com/todo
-```
-
-Save your code as `todo.go` in there, with `package main` at the top instead of `package exercise`. Then add a `main.go`:
+Your app will be an `http.Handler`, and the tests here send requests straight to it. On a server, a `main` this small is all it takes to put the same handler on the web:
 
 ```go
-package main
-
-import (
-	"log"
-	"net/http"
-)
-
 func main() {
 	app, err := NewApp("tasks.json")
 	if err != nil {
 		log.Fatal(err)
 	}
 
-	log.Println("Listening on http://localhost:8000/tasks")
 	log.Fatal(http.ListenAndServe(":8000", app))
 }
 ```
 
-Run `go run .` and open that address. Then run `go build`, and you have your app in one file.
-
-`log.Fatal` prints the error and stops the program.
+`log.Fatal` prints the error and stops the program. Nothing else changes, which is the good part of `http.Handler`: the app can't tell a test from a real visitor.
 
 ## Your turn
 

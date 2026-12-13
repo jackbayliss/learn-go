@@ -92,22 +92,30 @@ People call this **comma ok**. It's Go's `isset`, and it's the same `if` with a 
 > "pens" is in the map, so `ok` is true. Its value just happens to be 0.
 ```
 
-This says cake costs 0, which is wrong: there isn't any. Use comma ok so it says so.
+This says cake costs 0, which is wrong: there isn't any. Water really is free, though. Use comma ok to tell them apart.
 
 ```go try
 package main
 
 import "fmt"
 
-func main() {
-	prices := map[string]int{"tea": 3}
+func show(prices map[string]int, item string) {
+	fmt.Println(item, "costs", prices[item])
+}
 
-	fmt.Println("Cake costs", prices["cake"])
+func main() {
+	prices := map[string]int{"tea": 3, "water": 0}
+
+	show(prices, "tea")
+	show(prices, "water")
+	show(prices, "cake")
 }
 ```
 
 ```want
-No cake today
+tea costs 3
+water costs 0
+no cake today
 ```
 
 ```go answer
@@ -115,14 +123,20 @@ package main
 
 import "fmt"
 
-func main() {
-	prices := map[string]int{"tea": 3}
-
-	if price, ok := prices["cake"]; ok {
-		fmt.Println("Cake costs", price)
+func show(prices map[string]int, item string) {
+	if price, ok := prices[item]; ok {
+		fmt.Println(item, "costs", price)
 	} else {
-		fmt.Println("No cake today")
+		fmt.Println("no", item, "today")
 	}
+}
+
+func main() {
+	prices := map[string]int{"tea": 3, "water": 0}
+
+	show(prices, "tea")
+	show(prices, "water")
+	show(prices, "cake")
 }
 ```
 

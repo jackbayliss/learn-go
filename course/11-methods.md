@@ -161,7 +161,7 @@ func main() {
 }
 ```
 
-That answers a question you asked: "why is there 2 methods being declared?" `Precognitive()` exists on `Router` **and** on `Route`. They're as separate as the dog and the cat.
+You'll see this in go-framework, and it looks like a mistake the first time. `Precognitive()` exists on `Router` **and** on `Route`. They're as separate as the dog and the cat.
 
 ## Your turn
 

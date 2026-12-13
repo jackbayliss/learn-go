@@ -85,7 +85,8 @@ async function setup(message) {
   ]);
 }
 
-let extra;
+// The packs that load only when some code needs them.
+const packs = {};
 const imports = (code) => [...code.matchAll(/^\s*(?:import\s+)?(?:[\w.]+\s+)?"([\w./]+)"\s*(?:\/\/.*)?$/gm)].map((match) => match[1]);
 
 async function tool(name, args) {
@@ -102,9 +103,10 @@ async function compile(name, files) {
 
 // build returns { program } or { error }, for a program with a main function
 // or, when test is given, for an exercise and its tests.
-async function build({ code, test }) {
-  const known = [...imports(code), ...imports(test ?? "")];
-  if (known.some((name) => !libraries.has(name))) await (extra ??= unpack("extra"));
+async function build({ code, test, helpers = [] }) {
+  const known = [code, test ?? "", ...helpers].flatMap(imports);
+  if (known.some((name) => !libraries.has(name))) await (packs.extra ??= unpack("extra"));
+  if (known.some((name) => name.startsWith("go.laravel.com/") && !libraries.has(name))) await (packs.framework ??= unpack("framework"));
 
   const config = [...libraries].map(([name, file]) => `packagefile ${name}=${file}`);
   write("/out/imports", [...config, "packagefile exercise=/out/exercise.a", "packagefile main=/out/main.a"].join("\n"));
@@ -113,7 +115,9 @@ async function build({ code, test }) {
   if (test) {
     write("/work/exercise.go", code);
     write("/work/exercise_test.go", test);
-    const error = await compile("exercise", ["/work/exercise.go", "/work/exercise_test.go"]);
+    const files = ["/work/exercise.go", "/work/exercise_test.go", ...helpers.map((helper, i) => `/work/helper${i}_test.go`)];
+    helpers.forEach((helper, i) => write(files[i + 2], helper));
+    const error = await compile("exercise", files);
     if (error) return { error };
     const names = [...test.matchAll(/^func (Test\w+)\(/gm)].map((match) => match[1]);
     write("/work/main.go", `package main

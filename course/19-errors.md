@@ -117,7 +117,7 @@ Which part says what type `form` will be? => [StorePost]
 
 That's a go-framework handler. The save can't run by accident, because the function has already left.
 
-This one ignores its error and prints nonsense. Make it stop and print the message instead.
+This one ignores its error, so it packs 0 boxes when it can't read the number. Make it print a message and stop instead.
 
 ```go try
 package main
@@ -127,14 +127,19 @@ import (
 	"strconv"
 )
 
-func main() {
-	quantity, _ := strconv.Atoi("three")
-
+func pack(text string) {
+	quantity, _ := strconv.Atoi(text)
 	fmt.Println("Packing", quantity, "boxes")
+}
+
+func main() {
+	pack("3")
+	pack("three")
 }
 ```
 
 ```want
+Packing 3 boxes
 Not a number: three
 ```
 
@@ -146,14 +151,19 @@ import (
 	"strconv"
 )
 
-func main() {
-	quantity, err := strconv.Atoi("three")
+func pack(text string) {
+	quantity, err := strconv.Atoi(text)
 	if err != nil {
-		fmt.Println("Not a number: three")
+		fmt.Println("Not a number:", text)
 		return
 	}
 
 	fmt.Println("Packing", quantity, "boxes")
+}
+
+func main() {
+	pack("3")
+	pack("three")
 }
 ```
 

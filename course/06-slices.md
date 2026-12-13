@@ -117,21 +117,26 @@ Leave out a side and it means "the start" or "the end". The last line is how you
 > It starts at position 1 and stops before position 2, so it holds one item.
 ```
 
-Print the last **two** letters. Make it work for a slice of any length, so use `len`.
+Make `lastTwo` return the last **two** letters. The slices have different lengths, so you'll need `len`.
 
 ```go try
 package main
 
 import "fmt"
 
+func lastTwo(letters []string) []string {
+	return letters
+}
+
 func main() {
-	letters := []string{"a", "b", "c", "d"}
-	fmt.Println(letters)
+	fmt.Println(lastTwo([]string{"a", "b", "c", "d"}))
+	fmt.Println(lastTwo([]string{"x", "y", "z"}))
 }
 ```
 
 ```want
 [c d]
+[y z]
 ```
 
 ```go answer
@@ -139,9 +144,13 @@ package main
 
 import "fmt"
 
+func lastTwo(letters []string) []string {
+	return letters[len(letters)-2:]
+}
+
 func main() {
-	letters := []string{"a", "b", "c", "d"}
-	fmt.Println(letters[len(letters)-2:])
+	fmt.Println(lastTwo([]string{"a", "b", "c", "d"}))
+	fmt.Println(lastTwo([]string{"x", "y", "z"}))
 }
 ```
 

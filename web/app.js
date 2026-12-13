@@ -12,7 +12,7 @@
   /* Saved progress */
 
   const KEY = "learn-go";
-  const blank = () => ({ version: 1, current: "", lessons: {}, words: [], fixed: [], points: {}, run: 0, day: "", days: 0 });
+  const blank = () => ({ version: 1, current: "", lessons: {}, words: [], asked: [], recalled: {}, points: {}, run: 0, day: "", days: 0 });
   let saved = blank();
   try { saved = { ...blank(), ...JSON.parse(localStorage.getItem(KEY) ?? "{}") }; } catch {}
 
@@ -90,11 +90,13 @@
   }
 
   function problems(error, jump) {
-    const lines = error.trim().split("\n").filter((line) => !/^#|too many errors/.test(line));
+    // The tests may mention the same missing function many times.
+    const said = (line) => line.replace(/^\S*_test\.go:\d+:\d+: /, "");
+    const lines = error.trim().split("\n").filter((line) => !/^#|too many errors/.test(line)).filter((line, i, all) => all.findIndex((other) => said(other) === said(line)) === i);
     const shown = lines.slice(0, 4).map((line) => {
       const match = line.match(/^(?:\.?\/)?(\w+\.go):(\d+):(\d+): (.*)$/);
-      const text = match ? match[4] : line, help = explain(text, ERRORS);
       const inTests = match?.[1] === "exercise_test.go";
+      const text = match ? match[4] : line, help = explain(text, inTests ? [...MISSING, ...ERRORS] : ERRORS);
       const box = el("div", { className: "problem" });
       if (match && jump && !inTests) box.append(el("button", { textContent: `Line ${match[2]}`, onclick: () => jump(match[2] - 1, match[3] - 1) }));
       else if (match) box.append(el("b", { textContent: inTests ? "The tests say: " : `Line ${match[2]}: ` }));
@@ -112,7 +114,7 @@
   }
 
   const readable = (name) => {
-    const words = name.replace(/^Test/, "").replace(/([a-z\d])([A-Z])/g, "$1 $2").split(" ");
+    const words = name.replace(/^Test/, "").replace(/(^|[a-z])A(?=[A-Z][a-z])/g, "$1 A ").replace(/([a-z\d])([A-Z])/g, "$1 $2").trim().split(" ");
     return words.map((word, i) => (i ? word.toLowerCase() : word)).join(" ");
   };
 
@@ -121,14 +123,35 @@
     const found = [];
     for (const line of output.split("\n")) {
       const started = line.match(/^=== RUN\s+(Test[^/\s]+)$/), ended = line.match(/^--- (PASS|FAIL): (\S+)/);
-      if (started) found.push({ name: started[1], lines: [], passed: false });
+      if (started) found.push({ name: started[1], lines: [], shown: [], passed: false });
       else if (ended) found.find(({ name }) => name === ended[2]).passed = ended[1] === "PASS";
+      else if (found.length && line.startsWith("⇒ ")) found.at(-1).shown.push(line.slice(2));
       else if (found.length && line.trim() && !/^\s*(===|---)|^(PASS|FAIL)$/.test(line)) found.at(-1).lines.push(line.replace(/^\s*exercise_test\.go:\d+: /, "").replace(/^ {4,8}/, ""));
     }
     return found;
   }
 
   /* The editor */
+
+  // Phone keyboards bury the characters that Go uses most, and have no Tab. So
+  // these sit above the keyboard while you're typing code.
+  if (matchMedia("(pointer: coarse)").matches) {
+    let typing;
+    const press = (key) => (key === "Tab" ? typing.execCommand("insertTab") : typing.replaceSelection(key, "end"));
+    const keys = el("div", { id: "keys", hidden: true }, ...["Tab", "{", "}", "(", ")", "[", "]", ":=", "=", '"', ".", ",", "&", "*", "<", ">", "!", "%", "_", "`"].map((key) => (
+      // Taking the press here keeps the keyboard open.
+      el("button", { textContent: key, tabIndex: -1, onmousedown: (event) => event.preventDefault(), onclick: () => press(key) })
+    )));
+    const place = () => { keys.style.top = `${visualViewport.offsetTop + visualViewport.height - keys.offsetHeight}px`; };
+    document.body.append(keys);
+    visualViewport.addEventListener("resize", place);
+    visualViewport.addEventListener("scroll", place);
+    CodeMirror.defineInitHook((cm) => {
+      cm.setOption("cursorScrollMargin", 60);
+      cm.on("focus", () => { typing = cm; keys.hidden = cm.getOption("readOnly"); place(); });
+      cm.on("blur", () => { keys.hidden = true; });
+    });
+  }
 
   const editor = CodeMirror($("#editor"), options(() => run()));
   const documents = {};
@@ -202,7 +225,10 @@
     const code = tidied.error ? documents.code.getValue() : tidied.code;
     replace(code);
 
-    const result = await golang.run(code, lesson.test);
+    const helpers = lesson.scratch ? [] : Object.entries(course.show).filter(([name]) => name === "calls" || lesson.show.includes("_serve(")).map(([, helper]) => helper);
+    let result = await golang.run(code, lesson.show, helpers);
+    // The plain test gives the errors that its author meant you to read.
+    if (/_test\.go/.test(result.error ?? "")) result = await golang.run(code, lesson.test);
     if (lesson !== current) return box.replaceChildren();
     if (result.error) {
       miss("broken");
@@ -213,7 +239,9 @@
     const found = tests(result.output);
     const rows = found.map((test) => {
       const row = el("div", { className: test.passed ? "test" : "test fail" }, el("b", { textContent: test.passed ? "✓" : "✗" }), el("span", { textContent: readable(test.name) }));
-      if (test.lines.length) row.append(el("pre", { textContent: test.lines.slice(0, 12).join("\n") }));
+      // A test that fails says what came back in its own words.
+      const lines = [...test.lines.slice(0, 12).map(escape), ...(test.passed ? test.shown : []).map((line) => paint(line, "go"))];
+      if (lines.length) row.append(el("pre", { innerHTML: lines.join("\n") }));
       return row;
     });
     box.replaceChildren(...rows, ...(result.code ? outcome(result) : []));
@@ -248,7 +276,8 @@
     const won = el("div", { className: "won" }, el("p", { textContent: fresh.length ? `All passing! New keywords: ${fresh.join(", ")}.` : "All passing!" }));
     if (unaided) won.append(el("p", { textContent: "No hints either. 10 bonus points." }));
     if (!part.soon?.length && part.lessons.every(({ slug }) => saved.lessons[slug]?.done)) won.append(el("p", { textContent: `That's all of part ${part.title} ${part.win}` }));
-    won.append(next ? el("button", { className: "go", textContent: `Next: ${next.title}`, onclick: () => open(next) }) : "That's every lesson written so far.");
+    won.append(next ? el("button", { className: "go", textContent: `Next: ${next.title}`, onclick: () => open(next) }) : "That's every lesson. Go and build something.");
+    won.append(el("details", {}, el("summary", { textContent: "Compare it with another way to write it" }), block(lesson.solution.trim(), "go")));
     box.prepend(won);
   }
 
@@ -289,19 +318,26 @@
 
   // A challenge is an example with a target: make it print what's wanted.
   function challenge(code, want, answer, key, lesson) {
-    const tries = (state(lesson).tries ??= {}), attempt = (tries[key] ??= { code, done: false });
+    const tries = (state(lesson).tries ??= {}), old = tries[key];
+    // Start afresh if the challenge has changed since you did it.
+    const changed = old && (old.from ? old.from !== code : !(code.match(/^func \w+\(/gm) ?? []).every((line) => old.code.includes(line)));
+    const attempt = (tries[key] = old && !changed ? { ...old, from: code } : { code, from: code, done: false });
     const tidy = (text) => text.trim().replace(/[ \t]+$/gm, "");
     const title = el("b"), verdict = el("p", { className: "verdict" });
     const label = () => { title.textContent = attempt.done ? "✓ Challenge done" : "Challenge"; };
     const reveal = el("button", { textContent: "Show me", onclick: () => reveal.replaceWith(block(answer, "go")) });
+    const compare = (open) => reveal.replaceWith(el("details", { open }, el("summary", { textContent: "Another way to write it" }), block(answer, "go")));
+    // Printing the words it asks for isn't the same as working them out.
+    const typedIn = (text) => want.split("\n").some((line) => [answer, code].every((other) => !other.includes(`"${line}"`)) && text.includes(`"${line}"`));
 
     const box = example(attempt.code, {
       label: "Make it print what's wanted",
       changed: (text) => { attempt.code = text; clearTimeout(pause); pause = setTimeout(save, 300); },
       finished: (output, text) => {
-        const right = tidy(output) === tidy(want);
-        verdict.textContent = right ? "Got it!" : "Not yet. Compare it with what it should print.";
+        const matches = tidy(output) === tidy(want), right = matches && !typedIn(text);
+        verdict.textContent = right ? "Got it!" : matches ? "That's the right text, but you typed it in. Make the code work it out." : "Not yet. Compare it with what it should print.";
         verdict.classList.toggle("right", right);
+        if (right && tidy(text) !== tidy(answer)) compare(true);
         if (!right || attempt.done) return;
         const fresh = learn({ starter: code }, text);
         if (fresh.length) verdict.textContent = `Got it! New keywords: ${fresh.join(", ")}.`;
@@ -314,28 +350,75 @@
     });
     label();
 
-    return el("div", { className: "try" }, title, el("p", { textContent: "It should print:" }), el("pre", { textContent: want }), box, verdict, reveal);
+    const all = el("div", { className: "try" }, title, el("p", { textContent: "It should print:" }), el("pre", { textContent: want }), box, verdict, reveal);
+    if (attempt.done) compare(false);
+
+    return all;
   }
 
-  // warmups picks two questions from earlier lessons, starting with any you
-  // got wrong and haven't put right since.
-  function warmups(lesson) {
-    const earlier = lessons.slice(0, Math.max(lessons.indexOf(lesson), 0)).filter((other) => saved.lessons[other.slug]);
-    const asked = earlier.flatMap((other) => marked.lexer(other.text).filter(({ lang }) => lang === "quiz").map(({ text }, i) => {
-      const right = text.split("\n").filter((line) => /^- \[[ x]\] /.test(line)).findIndex((line) => line.startsWith("- [x]"));
-      const id = `${other.slug}/${i}`, answer = state(other).quiz[i];
-      return { id, text, wrong: answer !== undefined && answer !== right && !saved.fixed.includes(id), right, seen: answer !== undefined };
-    })).filter(({ seen }) => seen);
-    const shuffled = asked.map((question) => [Math.random() - (question.wrong ? 1 : 0), question]).sort(([a], [b]) => a - b).map(([, question]) => question);
-    const ids = (state(lesson).warmup ??= shuffled.slice(0, 2).map(({ id }) => id));
-    return ids.map((id) => asked.find((question) => question.id === id)).filter(Boolean);
+  // shuffle returns a copy of items in a random order.
+  function shuffle(items) {
+    const list = [...items];
+    for (let i = list.length - 1; i > 0; i--) {
+      const other = Math.floor(Math.random() * (i + 1));
+      [list[i], list[other]] = [list[other], list[i]];
+    }
+    return list;
   }
 
-  function quiz(text, key, lesson, answered) {
+  // met lists the questions you've answered in the lessons before this one.
+  function met(lesson) {
+    const earlier = lessons.slice(0, Math.max(lessons.indexOf(lesson), 0)).filter(({ slug }) => saved.lessons[slug]);
+    return earlier.flatMap((other) => {
+      let quizzes = 0, taps = 0;
+      return marked.lexer(other.text).flatMap(({ lang, text }) => {
+        if (lang === "quiz") {
+          const i = quizzes++, answer = state(other).quiz[i], choices = text.split("\n").filter((line) => /^- \[[ x]\] /.test(line));
+          return answer === undefined ? [] : [{ id: `${other.slug}/${i}`, text, missed: !choices[answer]?.startsWith("- [x]") }];
+        }
+        if (lang !== "tap") return [];
+        const key = `${other.slug}/tap${taps++}`;
+        return saved.points[key] ? recall(text).map((question, i) => ({ id: `${key}/${i}`, text: question })) : [];
+      });
+    });
+  }
+
+  // warmup asks two questions you've met before, and more if you want them. One
+  // you last got wrong comes first. The rest are picked at random from those you
+  // haven't been asked for a while.
+  function warmup(questions, open) {
+    const title = el("summary", { textContent: "Warm-up: do you still remember?" }), box = el("details", { className: "warmup", open }, title);
+    const draw = () => {
+      const recent = saved.asked.slice(-Math.ceil(questions.length / 2));
+      const rested = shuffle(questions.filter(({ id }) => !recent.includes(id))), others = shuffle(questions.filter(({ id }) => recent.includes(id)));
+      const shaky = rested.find(({ id, missed }) => (id in saved.recalled ? !saved.recalled[id] : missed));
+      const picked = [...new Set([shaky, ...rested, ...others])].filter(Boolean).slice(0, 2);
+      saved.asked = [...saved.asked, ...picked.map(({ id }) => id)].slice(-100);
+      save();
+
+      let left = picked.length;
+      const asked = picked.map(({ id, text }) => {
+        const answers = {};
+        return quiz(text, { answers, key: 0, prize: `warmup/${id}`, answered: (right) => {
+          saved.recalled[id] = right;
+          save();
+          if (--left === 0 && questions.length > 2) box.append(el("button", { textContent: "Ask me two more", onclick: draw }));
+        } }).box;
+      });
+      box.replaceChildren(title, ...asked);
+    };
+    if (open) draw();
+    else box.addEventListener("toggle", draw, { once: true });
+
+    return box;
+  }
+
+  // quiz shows a question. It keeps the answer in answers, and gives points for
+  // it under the name prize.
+  function quiz(text, { answers, key, prize, answered }) {
     const lines = text.split("\n"), isChoice = (line) => /^- \[[ x]\] /.test(line);
     const choices = lines.filter(isChoice), right = choices.findIndex((line) => line.startsWith("- [x]"));
     const why = lines.filter((line) => line.startsWith("> ")).map((line) => line.slice(2)).join(" ");
-    const { quiz: answers } = state(lesson);
 
     const show = () => {
       buttons.forEach((button, i) => {
@@ -347,13 +430,14 @@
     };
     const buttons = choices.map((line, i) => el("button", { innerHTML: marked.parseInline(line.slice(6)), onclick: () => {
       answers[key] = i;
-      if (i === right) win(`${lesson.slug}/quiz${key}`, 5);
+      if (i === right) win(prize, 5);
       else miss();
       save();
       show();
-      answered();
+      answered(i === right);
     } }));
-    const box = el("div", { className: "quiz" }, el("div", { innerHTML: marked.parse(lines.slice(0, lines.findIndex(isChoice)).join("\n")) }), ...buttons);
+    // A new order each time, so you learn the answer and not where it is.
+    const box = el("div", { className: "quiz" }, el("div", { innerHTML: marked.parse(lines.slice(0, lines.findIndex(isChoice)).join("\n")) }), ...shuffle(buttons));
     if (answers[key] !== undefined) show();
 
     return { box, waiting: () => answers[key] === undefined };
@@ -383,7 +467,7 @@
     return all.filter((step) => step.title || step.tokens.length);
   }
 
-  const { tap, guess, order, trace } = play({ el, paint, block, example, execute, state, save, win, miss });
+  const { tap, recall, guess, order, trace } = play({ el, paint, block, example, execute, state, save, win, miss, shuffle });
 
   function render(lesson) {
     const article = $("#lesson"), all = steps(lesson), quizzes = [], progress = state(lesson);
@@ -410,7 +494,8 @@
           } else if (lang === "go try") section.append(challenge(text, tokens[++i].text, tokens[++i].text, challenges++, lesson));
           else if (lang === "hint") clues.push(text);
           else if (lang === "quiz") {
-            quizzes.push(quiz(text, questions++, lesson, check));
+            const key = questions++;
+            quizzes.push(quiz(text, { answers: progress.quiz, key, prize: `${lesson.slug}/quiz${key}`, answered: check }));
             section.append(quizzes.at(-1).box);
           } else if (lang === "php" && tokens[i + 1]?.lang === "go") {
             section.append(el("div", { className: "pair" }, el("div", {}, el("b", { textContent: "PHP" }), block(text, "php")), el("div", {}, el("b", { textContent: "Go" }), block(tokens[++i].text, "go"))));
@@ -428,9 +513,12 @@
       next.disabled = quizzes.some((question) => question.waiting());
       next.textContent = next.disabled ? "Pick an answer to carry on" : "Continue";
     };
+    // On a small screen the editor is on another tab, so the end of a lesson
+    // has a button that takes you there.
+    const write = el("button", { className: "go next write", textContent: "Write the code", onclick: () => view("code") });
     const place = () => {
       next.remove();
-      if (progress.step < all.length - 1 && !held) article.append(next);
+      if (!held) article.append(progress.step < all.length - 1 ? next : write);
       check();
     };
     next.onclick = () => {
@@ -442,20 +530,16 @@
 
     progress.step = Math.min(progress.step, all.length - 1);
     article.replaceChildren(el("h2", { textContent: lesson.title }));
-    const warm = lesson.scratch ? [] : warmups(lesson);
-    if (warm.length) {
-      const box = el("details", { className: "warmup", open: !progress.done && progress.step === 0 }, el("summary", { textContent: "Warm-up: do you still remember?" }));
-      warm.forEach(({ id, text, right }, i) => {
-        box.append(quiz(text, `warmup${i}`, lesson, () => { if (progress.quiz[`warmup${i}`] === right && !saved.fixed.includes(id)) { saved.fixed.push(id); save(); } }).box);
-      });
-      article.append(box);
-    }
+    const questionsMet = met(lesson);
+    if (questionsMet.length) article.append(warmup(questionsMet, !progress.done && progress.step === 0));
     for (let i = 0; i <= progress.step; i++) {
       draw(all[i]);
       if (held) progress.step = i;
     }
     place();
   }
+
+  const linked = () => [...lessons, scratchpad].find(({ slug }) => slug === location.hash.slice(1));
 
   function open(lesson) {
     current = lesson;
@@ -474,6 +558,8 @@
     save();
     header();
     document.title = `${lesson.title} · Learn Go`;
+    // Each lesson has its own link, so Back works and you can share one.
+    if (linked() !== lesson) history[linked() ? "pushState" : "replaceState"](null, "", `#${lesson.slug}`);
 
     // Pick up at the step you had reached.
     const article = $("#lesson"), sections = article.querySelectorAll("section");
@@ -504,7 +590,9 @@
     const parts = course.parts.flatMap((part) => [
       el("h2", { textContent: part.title }), ...part.lessons.map(entry), ...(part.soon ?? []).map((title) => el("p", { textContent: `${title} (coming)` })),
     ]);
-    $("#lessons").replaceChildren(...parts, el("h2", { textContent: "Play" }), entry(scratchpad));
+    // A small screen has no room for these in the header.
+    const extras = ["#cheats", "#words", "#backup"].map((id) => el("button", { textContent: $(id).textContent, onclick: () => { menu(false); $(id).click(); } }));
+    $("#lessons").replaceChildren(el("div", { className: "extras" }, ...extras), ...parts, el("h2", { textContent: "Play" }), entry(scratchpad));
   }
 
   function panel(...content) {
@@ -522,7 +610,7 @@
   }
 
   function cheats() {
-    const find = el("input", { id: "find-cheat", type: "search", placeholder: "Search, such as foreach", ariaLabel: "Search PHP or Go" }), table = el("table");
+    const find = el("input", { id: "find-cheat", type: "search", placeholder: "Search, such as foreach", ariaLabel: "Search PHP or Go" }), table = el("table", { className: "cheats" });
     const draw = () => {
       const rows = CHEATS.filter((row) => row.join(" ").toLowerCase().includes(find.value.trim().toLowerCase()));
       table.innerHTML = rows.length ? rows.map(([php, go]) => `<tr><td><code>${paint(php, "php")}</code></td><td><code>${paint(go, "go")}</code></td></tr>`).join("") : "<tr><td>Nothing matches that.</td></tr>";
@@ -530,7 +618,9 @@
     find.oninput = draw;
     draw();
     panel(el("h2", { textContent: "PHP to Go" }), find, table);
-    find.focus();
+    // On a phone this would cover the list with the keyboard.
+    if (matchMedia("(hover: hover)").matches) find.focus();
+    else find.blur();
   }
 
   function backup() {
@@ -578,8 +668,9 @@
   $("#tidy").onclick = tidy;
   $("#reset").onclick = reset;
   addEventListener("pagehide", save);
+  addEventListener("popstate", () => { if (linked() && linked() !== current) open(linked()); });
 
-  open([...lessons, scratchpad].find(({ slug }) => slug === saved.current) ?? lessons[0]);
+  open(linked() ?? [...lessons, scratchpad].find(({ slug }) => slug === saved.current) ?? lessons[0]);
   golang.load(course.assets).catch(() => {});
 })().catch((error) => {
   document.querySelector("#lesson").textContent = `Learn Go couldn't start: ${error.message}`;

@@ -21,7 +21,7 @@ The first run in this lesson downloads a bit more of Go (about 12 MB, once only)
 
 ## Tags
 
-Here's the bit you've seen in go-framework without knowing what it was:
+You'll see these strings after the fields all over go-framework:
 
 ```go run
 package main
